@@ -46,4 +46,36 @@ class EasyTierManagementTest {
         assertFalse(EasyTierStatus.parse(json.replace("174260231", "1"), "id").connected)
         assertFalse(EasyTierStatus.parse(null, "id").connected)
     }
+
+    @Test
+    fun oldProfilesDefaultToJumpFirstAndKeepEditedPolicy() {
+        val old = EasyTierProfiles.decode("""{"profiles":[{"id":"default"}],"activeId":"default","enabled":true}""", null, "model")
+        assertTrue(old.active!!.relayFallback)
+        assertFalse(old.active!!.publicFirst)
+        val edited = preset.copy(relayFallback = false, publicFirst = true, publicNodes = listOf("server"))
+        assertEquals(edited, EasyTierProfiles.decode(old.put(edited).encode(preset), preset, "model").active)
+    }
+
+    @Test
+    fun ranksLiveFirstHopsAndShowsTheReportedRoute() {
+        val config = preset.copy(peers = listOf("udp://8.8.8.8:80", "tcp://192.168.0.8:81"), publicNodes = listOf("server"))
+        val json = """{"map":{"v2rayng":{"my_node_info":{"peer_id":4294967295},"peer_route_pairs":[
+            {"route":{"peer_id":5,"next_hop_peer_id":2,"path_latency":36,"hostname":"target"}},
+            {"route":{"peer_id":2,"hostname":"jump"},"peer":{"conns":[{"tunnel":{"remote_addr":{"url":"tcp://192.168.0.8:81"}}}]}},
+            {"route":{"peer_id":3,"hostname":"server"},"peer":{"conns":[{}]}},
+            {"route":{"peer_id":4,"feature_flag":{"is_public_server":true}},"peer":{"conns":[{}]}},
+            {"route":{"peer_id":4294967294},"peer":{"conns":[{"tunnel":{"resolved_remote_addr":{"url":"udp://8.8.8.8:80"}}}]}}
+        ]}}}"""
+        var last = emptyList<Int>()
+        val status = EasyTierStatus.parse(json, "id", config) { local, ids ->
+            assertEquals(-1, local)
+            last = ids.toList()
+        }
+        assertEquals(listOf(3, 4, -2), last)
+        assertEquals(EasyTierDevice("target", null, false, 36, "jump"), status.devices.first())
+        EasyTierStatus.parse(json, "id", config.copy(publicFirst = true)) { _, ids -> last = ids.toList() }
+        assertEquals(listOf(2), last)
+        val off = EasyTierStatus.parse(json, "id", config.copy(relayFallback = false)) { _, _ -> error("disabled") }
+        assertFalse(off.relayFallback)
+    }
 }

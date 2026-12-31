@@ -2,7 +2,7 @@ name: EasyTier APK
 on:
   push:
     branches: [feat/easytier-embed]
-    paths: ['V2rayNG/**', '.github/workflows/easytier-apk.yml', 'AndroidLibXrayLite', 'hev-socks5-tunnel']
+    paths: ['V2rayNG/**', '.github/workflows/easytier-apk.yml', '.github/easytier-relay.patch', 'AndroidLibXrayLite', 'hev-socks5-tunnel']
 permissions:
   contents: read
   actions: read
@@ -44,7 +44,7 @@ jobs:
       - name: Resolve native build from the exact JNI workflow revision
         id: native
         run: |
-          sha=$(git log -1 --format=%H -- .github/workflows/easytier-jni.yml)
+          sha=$(git log -1 --format=%H -- .github/workflows/easytier-jni.yml .github/easytier-relay.patch)
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha" --jq '[.workflow_runs[] | select(.path==".github/workflows/easytier-jni.yml")][0].id')
           test "$run" != null
           gh run watch "$run" --exit-status --interval 20 --compact

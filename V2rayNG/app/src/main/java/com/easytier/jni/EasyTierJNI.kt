@@ -8,6 +8,7 @@ internal object EasyTierJNI {
 
     @JvmStatic external fun runNetworkInstance(config: String): Int
     @JvmStatic external fun collectNetworkInfos(maxLength: Int): String?
+    @JvmStatic external fun setRelayPreference(localId: Int, last: IntArray): Int
     @JvmStatic external fun setTunFd(instanceName: String, fd: Int): Int
     @JvmStatic external fun deleteNetworkInstance(instanceName: String): Int
 }

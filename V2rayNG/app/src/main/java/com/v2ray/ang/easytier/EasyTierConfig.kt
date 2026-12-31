@@ -14,7 +14,10 @@ internal data class EasyTierConfig(
     val network: String = "",
     val secret: String = "",
     val peers: List<String> = emptyList(),
-    val id: String = "default"
+    val id: String = "default",
+    val relayFallback: Boolean = true,
+    val publicFirst: Boolean = false,
+    val publicNodes: List<String> = emptyList()
 ) {
     override fun toString() = "EasyTierConfig($id)"
 
@@ -43,8 +46,9 @@ internal data class EasyTierConfig(
         appendLine("[flags]")
         appendLine("bind_device = false")
         appendLine("need_p2p = true")
-        appendLine("p2p_only = true")
-        appendLine("disable_relay_data = true")
+        appendLine("latency_first = false")
+        appendLine("p2p_only = ${!relayFallback}")
+        appendLine("disable_relay_data = ${!relayFallback}")
         appendLine("no_tun = false")
     }
 

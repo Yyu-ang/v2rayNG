@@ -171,6 +171,33 @@ class EasyTierActivity : HelperBaseComponentActivity() {
                             modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.et_apply)) }
                     }
                 }
+                if (active != null) item {
+                    Card(Modifier.fillMaxWidth()) {
+                        SettingsSwitchItem(title = stringResource(R.string.et_fallback),
+                            summary = stringResource(if (active.relayFallback) R.string.et_fallback_on else R.string.et_fallback_off),
+                            checked = active.relayFallback, enabled = !saving,
+                            onCheckedChange = { save(profiles.put(active.copy(relayFallback = it))) })
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                            if (active.relayFallback) {
+                                Text(stringResource(R.string.et_priority), style = MaterialTheme.typography.titleSmall)
+                                Row(Modifier.fillMaxWidth()) {
+                                    listOf(false, true).forEach { public ->
+                                        val selected = active.publicFirst == public
+                                        Row(Modifier.weight(1f).selectable(selected, enabled = !saving, role = Role.RadioButton,
+                                            onClick = { if (!selected) save(profiles.put(active.copy(publicFirst = public))) })
+                                            .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            RadioButton(selected, null)
+                                            Text(stringResource(if (public) R.string.et_public_first else R.string.et_jump_first),
+                                                style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                    }
+                                }
+                            }
+                            Text(stringResource(R.string.et_reconnect), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.et_network), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -205,12 +232,19 @@ class EasyTierActivity : HelperBaseComponentActivity() {
                 items(devices) { device ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text(device.name, style = MaterialTheme.typography.titleSmall)
+                            Text(if (device.publicServer) stringResource(R.string.et_server, device.name) else device.name, style = MaterialTheme.typography.titleSmall)
                             Text(device.ip ?: stringResource(R.string.et_no_ip), style = MaterialTheme.typography.bodyMedium)
                         }
                         Text(device.ms?.let { "$it ms" } ?: "—")
-                        Text(stringResource(if (device.direct) R.string.et_direct else R.string.et_relay),
-                            color = if (device.direct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                        val blocked = !device.direct && live?.relayFallback == false
+                        val path = when {
+                            device.direct -> stringResource(R.string.et_direct)
+                            blocked -> stringResource(R.string.et_relay_off)
+                            device.via != null -> stringResource(R.string.et_via, device.via)
+                            else -> stringResource(R.string.et_relay)
+                        }
+                        Text(path, Modifier.weight(1f, fill = false),
+                            color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
                 }
                 item {
@@ -239,6 +273,7 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
     val network = remember { TextFieldState(profile.network) }
     val secret = remember { TextFieldState(profile.secret) }
     val peers = remember { TextFieldState(profile.peers.joinToString("\n")) }
+    val servers = remember { TextFieldState(profile.publicNodes.joinToString("\n")) }
     var invalid by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(if (profile.network.isEmpty()) R.string.et_add else R.string.et_edit)) },
         text = {
@@ -247,12 +282,14 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
                 OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) }, textObfuscationMode = TextObfuscationMode.Hidden)
                 OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) }, lineLimits = TextFieldLineLimits.SingleLine)
                 OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
+                OutlinedTextField(servers, label = { Text(stringResource(R.string.et_servers)) })
                 if (invalid) Text(stringResource(R.string.et_invalid), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(enabled = !saving, onClick = {
                 val config = profile.copy(network = network.text.toString().trim(), secret = secret.text.toString(),
+                    publicNodes = servers.text.lines().map(String::trim).filter(String::isNotEmpty),
                     device = device.text.toString().trim(), peers = peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty))
                 if (config.valid()) save(config) else invalid = true
             }) { Text(stringResource(R.string.acc_save)) }

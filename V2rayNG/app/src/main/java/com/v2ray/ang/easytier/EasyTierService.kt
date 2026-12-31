@@ -54,7 +54,9 @@ class EasyTierService : Service() {
                             phase = "JNI.info"
                             val raw = EasyTierJNI.collectNetworkInfos(1)
                             val status = try {
-                                EasyTierStatus.parse(raw, id)
+                                EasyTierStatus.parse(raw, id, config) { local, last ->
+                                    check(EasyTierJNI.setRelayPreference(local, last) == 0)
+                                }
                             } catch (error: RuntimeException) {
                                 logEasyTierFailure("$id $phase", error)
                                 EasyTierStatus(id, current, failure = "$phase: ${error.javaClass.simpleName}")
