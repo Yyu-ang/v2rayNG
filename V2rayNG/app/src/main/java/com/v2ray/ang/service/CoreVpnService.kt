@@ -35,6 +35,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.lang.ref.SoftReference
+import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
 
 @SuppressLint("VpnServicePolicy")
@@ -159,12 +160,12 @@ class CoreVpnService : VpnService(), ServiceControl {
      * Configures the VPN service.
      * @return True if the VPN service was configured successfully, false otherwise.
      */
-    private fun configureVpnService(overlayAddress: java.net.InetAddress? = null): Boolean {
+    private fun configureVpnService(overlayAddress: InetAddress? = null): Boolean {
         val builder = Builder()
 
-        // Configure network settings (addresses, routing and DNS)
-        configureNetworkSettings(builder)
+        // Android VPN routes use the first IPv4 source. Keep the lease first until routes support a preferred source.
         overlayAddress?.let { builder.addAddress(it, 24) }
+        configureNetworkSettings(builder)
 
         // Configure app-specific settings (session name and per-app proxy)
         configurePerAppProxy(builder)

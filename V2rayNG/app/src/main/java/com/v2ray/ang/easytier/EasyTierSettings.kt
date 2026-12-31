@@ -1,6 +1,17 @@
 package com.v2ray.ang.easytier
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,12 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.InputDialog
-import com.v2ray.ang.ui.mobile.compose.InputField
 import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import kotlinx.coroutines.Dispatchers
@@ -63,39 +73,39 @@ internal fun EasyTierSettings() {
         )
     }
     if (editing) {
-        var device by remember { mutableStateOf(config.device) }
-        var network by remember { mutableStateOf(config.network) }
-        var secret by remember { mutableStateOf(config.secret) }
-        var peers by remember { mutableStateOf(config.peers.joinToString("\n")) }
-        val fields = mutableListOf(InputField(stringResource(R.string.et_device), device))
-        if (!preset) {
-            fields.add(InputField(stringResource(R.string.et_network), network))
-            fields.add(InputField(stringResource(R.string.et_secret), secret,
-                visualTransformation = PasswordVisualTransformation()))
-            fields.add(InputField(stringResource(R.string.et_peers), peers, singleLine = false))
-        }
-        InputDialog(
-            title = stringResource(R.string.et_title),
-            fields = fields,
-            onFieldChange = { index, value ->
-                when (index) {
-                    0 -> device = value
-                    1 -> network = value
-                    2 -> secret = value
-                    3 -> peers = value
+        val device = remember { TextFieldState(config.device) }
+        val network = remember { TextFieldState(config.network) }
+        val secret = remember { TextFieldState(if (preset) "" else config.secret) }
+        val peers = remember { TextFieldState(config.peers.joinToString("\n")) }
+        AlertDialog(
+            title = { Text(stringResource(R.string.et_title)) },
+            onDismissRequest = { editing = false },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) },
+                        lineLimits = TextFieldLineLimits.SingleLine)
+                    if (!preset) {
+                        OutlinedTextField(network, label = { Text(stringResource(R.string.et_network)) },
+                            lineLimits = TextFieldLineLimits.SingleLine)
+                        OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) })
+                        OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
+                    }
                 }
             },
-            confirmText = stringResource(R.string.action_ok),
-            dismissText = stringResource(R.string.action_cancel),
-            onConfirm = {
-                val value = EasyTierConfig(
-                    !preset || config.enabled, device.trim(), network.trim(), secret,
-                    peers.split(Regex("[,\\s]+")).filter(String::isNotEmpty)
-                )
-                if (value.valid()) save(value)
-                else Toast.makeText(context, R.string.et_invalid, Toast.LENGTH_LONG).show()
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    val value = EasyTierConfig(
+                        !preset || config.enabled, device.text.toString().trim(), network.text.toString().trim(),
+                        if (preset) config.secret else secret.text.toString(),
+                        peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty)
+                    )
+                    if (value.valid()) save(value)
+                    else Toast.makeText(context, R.string.et_invalid, Toast.LENGTH_LONG).show()
+                }) { Text(stringResource(R.string.action_ok)) }
             },
-            onDismiss = { editing = false }
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
         )
     }
 }

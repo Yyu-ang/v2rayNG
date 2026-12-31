@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.FileDescriptor
 import java.net.InetAddress
@@ -52,24 +53,39 @@ internal class SplitTunnel(
         }
     }
 
-    fun start(scope: CoroutineScope) {
+    private fun openPorts(): Array<StructPollfd> {
         val (toProxy, proxyFd) = pair()
         val (toOverlay, overlayFd) = pair()
         proxy = proxyFd
         overlay = overlayFd
         val system = tun()
-        val ports = arrayOf(system, toProxy, toOverlay).map {
+        return arrayOf(system, toProxy, toOverlay).map {
             StructPollfd().apply {
                 fd = it.fileDescriptor
                 events = OsConstants.POLLIN.toShort()
             }
         }.toTypedArray()
+    }
+
+    suspend fun start(scope: CoroutineScope) {
+        val ports = try {
+            withContext(Dispatchers.IO) { openPorts() }
+        } catch (e: Exception) {
+            releaseDescriptors()
+            throw e
+        }
         pump = scope.launch(Dispatchers.IO) {
             val packet = ByteArray(65535)
             try {
                 while (isActive) {
-                    ports[0].fd = tun().fileDescriptor
-                    if (Os.poll(ports, 150) == 0 || ports[0].fd !== tun().fileDescriptor) continue
+                    val current = tun()
+                    ports[0].fd = current.fileDescriptor
+                    try {
+                        if (Os.poll(ports, 150) == 0 || current !== tun()) continue
+                    } catch (e: ErrnoException) {
+                        if (current !== tun() || e.errno == OsConstants.EINTR) continue
+                        throw e
+                    }
                     for (i in ports.indices) {
                         if (ports[i].revents.toInt() and OsConstants.POLLIN == 0) continue
                         try {
@@ -144,6 +160,6 @@ internal class SplitTunnel(
             bound = false
             vpn.unbindService(this)
         }
-        pump?.cancel() ?: releaseDescriptors()
+        pump?.cancel()
     }
 }
