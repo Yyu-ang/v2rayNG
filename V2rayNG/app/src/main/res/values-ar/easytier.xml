@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">شبكة EasyTier الخاصة</string>
+    <string name="et_restart">10.99.0.0/24 · أعد تشغيل VPN بعد التعديل</string>
+    <string name="et_device">اسم الجهاز (مثل الأحرف الأولى من اسمك)</string>
+    <string name="et_edit">تعديل الشبكة الخاصة</string>
+    <string name="et_network">اسم الشبكة</string>
+    <string name="et_secret">مفتاح الشبكة</string>
+    <string name="et_peers">عناوين النظراء (عنوان في كل سطر مثل udp://host:11010)</string>
+    <string name="et_invalid">أكمل الحقول وتحقق من عناوين النظراء.</string>
+    <string name="et_save_failed">تعذر حفظ الشبكة الخاصة.</string>
+</resources>

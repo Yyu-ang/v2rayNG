@@ -1,0 +1,80 @@
+name: EasyTier APK
+on:
+  push:
+    branches: [feat/easytier-embed]
+    paths: ['V2rayNG/**', '.github/workflows/easytier-apk.yml', 'AndroidLibXrayLite', 'hev-socks5-tunnel']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools ndk;30.0.16248370'
+      - name: Prepare HEV and matching Xray core
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          bash compile-hevtun.sh > "$RUNNER_TEMP/hev.log"
+          cp -r libs V2rayNG/app/
+          tag=$(git -C AndroidLibXrayLite describe --tags --exact-match)
+          gh release download "$tag" -R 2dust/AndroidLibXrayLite -p libv2ray.aar -D V2rayNG/app/libs
+          chmod +x V2rayNG/gradlew
+      - name: Test packet routing and run regression suite
+        working-directory: V2rayNG
+        run: |
+          ./gradlew -PeasyTier :app:testPlaystoreDebugUnitTest --tests 'com.v2ray.ang.easytier.*'
+          ./gradlew -PeasyTier :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin
+      - name: Resolve native build from the exact JNI workflow revision
+        id: native
+        run: |
+          sha=$(git log -1 --format=%H -- .github/workflows/easytier-jni.yml)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha" --jq '[.workflow_runs[] | select(.path==".github/workflows/easytier-jni.yml")][0].id')
+          test "$run" != null
+          gh run watch "$run" --exit-status --interval 20 --compact
+          echo "id=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.native.outputs.id }}
+          pattern: easytier-*
+          merge-multiple: true
+          path: V2rayNG/app/libs
+      - name: Build and verify APK contents
+        working-directory: V2rayNG
+        run: |
+          ./gradlew -PeasyTier :app:assemblePlaystoreDebug :app:assemblePlaystoreRelease
+          for apk in app/build/outputs/apk/playstore/*/*universal*.apk; do
+            for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+              for lib in libhev-socks5-tunnel libhevsockstun libgojni libeasytier_android_jni; do
+                unzip -tqq "$apk" "lib/$abi/$lib.so"
+              done
+            done
+            ! unzip -Z1 "$apk" | grep -F easytier-private
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2rayNG-EasyTier-public
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2rayNG-EasyTier-unsigned
+          path: V2rayNG/app/build/outputs/apk/playstore/release/*.apk
+          if-no-files-found: error

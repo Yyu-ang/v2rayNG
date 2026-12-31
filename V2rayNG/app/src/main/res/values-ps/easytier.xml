@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">د EasyTier شخصي شبکه</string>
+    <string name="et_restart">10.99.0.0/24 · له بدلون وروسته VPN بیا پیل کړئ</string>
+    <string name="et_device">د وسیلې نوم (د خپل نوم لومړي توري وکاروئ)</string>
+    <string name="et_edit">شخصي شبکه سمول</string>
+    <string name="et_network">د شبکې نوم</string>
+    <string name="et_secret">د شبکې کیلي</string>
+    <string name="et_peers">د همزولو پتې (په هره کرښه کې یوه، لکه udp://host:11010)</string>
+    <string name="et_invalid">ټولې خانې ډکې کړئ او د همزولو پتې وګورئ.</string>
+    <string name="et_save_failed">شخصي شبکه خوندي نه شوه.</string>
+</resources>

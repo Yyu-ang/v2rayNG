@@ -284,6 +284,11 @@
             android:exported="false" />
 
         <service
+            android:name=".easytier.EasyTierService"
+            android:exported="false"
+            android:process=":easytier" />
+
+        <service
             android:name=".service.CoreVpnService"
             android:enabled="true"
             android:exported="false"

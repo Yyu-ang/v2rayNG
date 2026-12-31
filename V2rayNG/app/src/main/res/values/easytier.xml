@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">EasyTier private network</string>
+    <string name="et_restart">10.99.0.0/24 · Restart VPN after changes</string>
+    <string name="et_device">Device name (try your initials)</string>
+    <string name="et_edit">Edit private network</string>
+    <string name="et_network">Network name</string>
+    <string name="et_secret">Network secret</string>
+    <string name="et_peers">Peers (one per line, e.g. udp://host:11010)</string>
+    <string name="et_invalid">Fill in all fields and check the peer addresses.</string>
+    <string name="et_save_failed">Could not save the private network.</string>
+</resources>

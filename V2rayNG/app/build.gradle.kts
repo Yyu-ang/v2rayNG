@@ -21,6 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.v2ray.ang"
+        if (providers.gradleProperty("easyTier").isPresent) applicationIdSuffix = ".easytier"
         minSdk = 24
         targetSdk = 37
         versionCode = 769
@@ -49,6 +50,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("easyTier").isPresent) applicationIdSuffix = ".public"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

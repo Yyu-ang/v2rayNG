@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">EasyTier özəl şəbəkəsi</string>
+    <string name="et_restart">10.99.0.0/24 · Dəyişiklikdən sonra VPN-i yenidən başladın</string>
+    <string name="et_device">Cihaz adı (məsələn, baş hərfləriniz)</string>
+    <string name="et_edit">Özəl şəbəkəni redaktə et</string>
+    <string name="et_network">Şəbəkə adı</string>
+    <string name="et_secret">Şəbəkə açarı</string>
+    <string name="et_peers">Qovşaqlar (hər sətirdə bir ünvan, məsələn udp://host:11010)</string>
+    <string name="et_invalid">Bütün sahələri doldurun və ünvanları yoxlayın.</string>
+    <string name="et_save_failed">Özəl şəbəkəni saxlamaq olmadı.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">Rede privada EasyTier</string>
+    <string name="et_restart">10.99.0.0/24 · Reinicie a VPN após as alterações</string>
+    <string name="et_device">Nome do dispositivo (use suas iniciais)</string>
+    <string name="et_edit">Editar rede privada</string>
+    <string name="et_network">Nome da rede</string>
+    <string name="et_secret">Chave da rede</string>
+    <string name="et_peers">Pares (um por linha, por exemplo udp://host:11010)</string>
+    <string name="et_invalid">Preencha todos os campos e confira os endereços dos pares.</string>
+    <string name="et_save_failed">Não foi possível salvar a rede privada.</string>
+</resources>

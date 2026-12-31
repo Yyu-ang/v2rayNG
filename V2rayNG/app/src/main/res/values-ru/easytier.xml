@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">Частная сеть EasyTier</string>
+    <string name="et_restart">10.99.0.0/24 · После изменений перезапустите VPN</string>
+    <string name="et_device">Имя устройства (например, инициалы)</string>
+    <string name="et_edit">Изменить частную сеть</string>
+    <string name="et_network">Имя сети</string>
+    <string name="et_secret">Ключ сети</string>
+    <string name="et_peers">Узлы (по одному в строке, например udp://host:11010)</string>
+    <string name="et_invalid">Заполните все поля и проверьте адреса узлов.</string>
+    <string name="et_save_failed">Не удалось сохранить частную сеть.</string>
+</resources>

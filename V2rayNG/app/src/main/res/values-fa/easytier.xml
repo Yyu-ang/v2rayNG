@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">شبکه خصوصی EasyTier</string>
+    <string name="et_restart">10.99.0.0/24 · پس از تغییر، VPN را دوباره راه‌اندازی کنید</string>
+    <string name="et_device">نام دستگاه (مثلاً حروف اول نام شما)</string>
+    <string name="et_edit">ویرایش شبکه خصوصی</string>
+    <string name="et_network">نام شبکه</string>
+    <string name="et_secret">کلید شبکه</string>
+    <string name="et_peers">نشانی همتاها (هر خط یک نشانی مانند udp://host:11010)</string>
+    <string name="et_invalid">همه فیلدها را پر و نشانی همتاها را بررسی کنید.</string>
+    <string name="et_save_failed">ذخیره شبکه خصوصی ممکن نشد.</string>
+</resources>

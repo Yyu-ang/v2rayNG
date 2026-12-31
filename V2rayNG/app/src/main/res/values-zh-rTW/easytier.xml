@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">EasyTier 私人網路</string>
+    <string name="et_restart">10.99.0.0/24 · 修改後請重新啟動 VPN</string>
+    <string name="et_device">裝置名稱（建議使用姓名縮寫）</string>
+    <string name="et_edit">編輯私人網路</string>
+    <string name="et_network">網路名稱</string>
+    <string name="et_secret">網路金鑰</string>
+    <string name="et_peers">Peer 位址（每行一個，如 udp://host:11010）</string>
+    <string name="et_invalid">請填寫所有欄位並檢查 Peer 位址。</string>
+    <string name="et_save_failed">無法儲存私人網路設定。</string>
+</resources>

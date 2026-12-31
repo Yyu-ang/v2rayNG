@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">EasyTier ব্যক্তিগত নেটওয়ার্ক</string>
+    <string name="et_restart">10.99.0.0/24 · পরিবর্তনের পর VPN পুনরায় চালু করুন</string>
+    <string name="et_device">ডিভাইসের নাম (নামের আদ্যক্ষর ব্যবহার করুন)</string>
+    <string name="et_edit">ব্যক্তিগত নেটওয়ার্ক সম্পাদনা করুন</string>
+    <string name="et_network">নেটওয়ার্কের নাম</string>
+    <string name="et_secret">নেটওয়ার্ক কী</string>
+    <string name="et_peers">পিয়ারের ঠিকানা (প্রতি লাইনে একটি, যেমন udp://host:11010)</string>
+    <string name="et_invalid">সব ঘর পূরণ করে পিয়ারের ঠিকানা পরীক্ষা করুন।</string>
+    <string name="et_save_failed">ব্যক্তিগত নেটওয়ার্ক সংরক্ষণ করা যায়নি।</string>
+</resources>

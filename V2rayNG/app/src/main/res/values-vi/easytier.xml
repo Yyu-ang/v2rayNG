@@ -1,0 +1,11 @@
+<resources>
+    <string name="et_title">Mạng riêng EasyTier</string>
+    <string name="et_restart">10.99.0.0/24 · Khởi động lại VPN sau khi sửa</string>
+    <string name="et_device">Tên thiết bị (gợi ý dùng tên viết tắt)</string>
+    <string name="et_edit">Sửa mạng riêng</string>
+    <string name="et_network">Tên mạng</string>
+    <string name="et_secret">Khóa mạng</string>
+    <string name="et_peers">Địa chỉ ngang hàng (mỗi dòng một địa chỉ, ví dụ udp://host:11010)</string>
+    <string name="et_invalid">Điền đủ các trường và kiểm tra địa chỉ ngang hàng.</string>
+    <string name="et_save_failed">Không thể lưu mạng riêng.</string>
+</resources>
