@@ -8,4 +8,15 @@
     <string name="et_peers">পিয়ারের ঠিকানা (প্রতি লাইনে একটি, যেমন udp://host:11010)</string>
     <string name="et_invalid">সব ঘর পূরণ করে পিয়ারের ঠিকানা পরীক্ষা করুন।</string>
     <string name="et_save_failed">ব্যক্তিগত নেটওয়ার্ক সংরক্ষণ করা যায়নি।</string>
+    <string name="et_connecting">সংযোগ হচ্ছে</string>
+    <string name="et_devices">অনলাইন ডিভাইস</string>
+    <string name="et_log">সাম্প্রতিক লগ</string>
+    <string name="et_relay">রিলে (নিষ্ক্রিয়)</string>
+    <string name="et_direct">সরাসরি P2P</string>
+    <string name="et_apply">VPN সংযোগ বা পুনরায় চালু করুন</string>
+    <string name="et_mode">আগে VPN মোড বেছে নিন</string>
+    <string name="et_current">বর্তমান</string>
+    <string name="et_no_ip">বরাদ্দ হয়নি</string>
+    <string name="et_add">নেটওয়ার্ক যোগ করুন</string>
+    <string name="et_local">স্থানীয় IP</string>
 </resources>

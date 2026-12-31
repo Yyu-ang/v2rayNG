@@ -8,4 +8,15 @@
     <string name="et_peers">Peer 地址（每行一个，如 udp://host:11010）</string>
     <string name="et_invalid">请填完所有字段，并检查 Peer 地址。</string>
     <string name="et_save_failed">专网配置保存失败。</string>
+    <string name="et_connecting">连接中</string>
+    <string name="et_devices">在线设备</string>
+    <string name="et_log">最近运行日志</string>
+    <string name="et_relay">中继（已禁用）</string>
+    <string name="et_direct">P2P 直连</string>
+    <string name="et_apply">连接或重启 VPN</string>
+    <string name="et_mode">请先切换到 VPN 模式</string>
+    <string name="et_current">当前使用</string>
+    <string name="et_no_ip">未分配</string>
+    <string name="et_add">添加专网</string>
+    <string name="et_local">本机 IP</string>
 </resources>

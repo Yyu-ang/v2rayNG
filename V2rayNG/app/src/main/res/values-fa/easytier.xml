@@ -8,4 +8,15 @@
     <string name="et_peers">نشانی همتاها (هر خط یک نشانی مانند udp://host:11010)</string>
     <string name="et_invalid">همه فیلدها را پر و نشانی همتاها را بررسی کنید.</string>
     <string name="et_save_failed">ذخیره شبکه خصوصی ممکن نشد.</string>
+    <string name="et_connecting">در حال اتصال</string>
+    <string name="et_devices">دستگاه‌های آنلاین</string>
+    <string name="et_log">گزارش اخیر</string>
+    <string name="et_relay">رله (غیرفعال)</string>
+    <string name="et_direct">مستقیم P2P</string>
+    <string name="et_apply">اتصال یا راه‌اندازی مجدد VPN</string>
+    <string name="et_mode">ابتدا حالت VPN را انتخاب کنید</string>
+    <string name="et_current">فعلی</string>
+    <string name="et_no_ip">تخصیص نیافته</string>
+    <string name="et_add">افزودن شبکه</string>
+    <string name="et_local">IP محلی</string>
 </resources>

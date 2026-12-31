@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.SubscriptionUpdateMessage
@@ -17,6 +18,20 @@ import java.io.Serializable
 
 object MessageHelper {
     const val EXTRA_REQUEST_ID = "requestId"
+    internal const val EASYTIER_STATUS = "${AppConfig.ANG_PACKAGE}.action.easytier.status"
+
+    internal fun queryEasyTier(context: Context, result: (Bundle?) -> Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = result(getResultExtras(false))
+        }
+        try {
+            context.sendOrderedBroadcast(Intent(EASYTIER_STATUS).setPackage(AppConfig.ANG_PACKAGE),
+                null, receiver, null, Activity.RESULT_CANCELED, null, null)
+        } catch (error: Exception) {
+            LogUtil.e(AppConfig.TAG, "VPN EasyTier status query", error)
+            result(null)
+        }
+    }
 
     /**
      * Sends a message to the service.

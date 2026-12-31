@@ -8,4 +8,15 @@
     <string name="et_peers">نشونی همتاها (هر خط یکی، مثل udp://host:11010)</string>
     <string name="et_invalid">همه جاها نِ پُر کُن و نشونی همتاها نِ چک کُن.</string>
     <string name="et_save_failed">شَوَکَه خصوصی ذخیره نَبی.</string>
+    <string name="et_connecting">دَر حال وصل وابیدن</string>
+    <string name="et_devices">دستگای وصل</string>
+    <string name="et_log">گزارشای آخر</string>
+    <string name="et_relay">واسطه (بسته)</string>
+    <string name="et_direct">مستقیم P2P</string>
+    <string name="et_apply">وصل یا شروع دوباره VPN</string>
+    <string name="et_mode">اول حالت VPN نِ انتخاب کُن</string>
+    <string name="et_current">فعلی</string>
+    <string name="et_no_ip">نداره</string>
+    <string name="et_add">شبکه اضافه کُن</string>
+    <string name="et_local">IP محلی</string>
 </resources>

@@ -8,4 +8,15 @@
     <string name="et_peers">Qovşaqlar (hər sətirdə bir ünvan, məsələn udp://host:11010)</string>
     <string name="et_invalid">Bütün sahələri doldurun və ünvanları yoxlayın.</string>
     <string name="et_save_failed">Özəl şəbəkəni saxlamaq olmadı.</string>
+    <string name="et_connecting">Qoşulur</string>
+    <string name="et_devices">Onlayn cihazlar</string>
+    <string name="et_log">Son fəaliyyət</string>
+    <string name="et_relay">Rele (bloklanıb)</string>
+    <string name="et_direct">Birbaşa P2P</string>
+    <string name="et_apply">VPN qoş və ya yenidən başlat</string>
+    <string name="et_mode">Əvvəlcə VPN rejimini seçin</string>
+    <string name="et_current">Cari</string>
+    <string name="et_no_ip">Təyin edilməyib</string>
+    <string name="et_add">Şəbəkə əlavə et</string>
+    <string name="et_local">Yerli IP</string>
 </resources>

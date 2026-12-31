@@ -11,13 +11,16 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.StrictMode
+import android.system.OsConstants
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.LOOPBACK
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.R
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.contracts.Tun2SocksControl
 import com.v2ray.ang.core.CoreServiceManager
-import com.v2ray.ang.easytier.EasyTierConfig
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.easytier.EasyTierProfiles
 import com.v2ray.ang.easytier.SplitTunnel
 import com.v2ray.ang.easytier.logEasyTierFailure
 import com.v2ray.ang.handler.AppLocaleManager
@@ -47,6 +50,8 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     private val vpnScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var split: SplitTunnel? = null
+    internal var easyTierOnly = false
+        private set
     private val proxyInterface get() = split?.proxy ?: mInterface
 
     override fun onCreate() {
@@ -78,17 +83,22 @@ class CoreVpnService : VpnService(), ServiceControl {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationManager.ensureForeground()
         if (!tryLockStart()) return START_NOT_STICKY
+        easyTierOnly = intent?.action == LauncherManager.EASYTIER_ONLY
         vpnScope.launch {
             try {
                 val enabled = withContext(Dispatchers.IO) {
-                    EasyTierConfig.load(this@CoreVpnService).first.enabled
+                    EasyTierProfiles.load(this@CoreVpnService).run { enabled && active != null }
+                }
+                if (easyTierOnly && !enabled) {
+                    stopSelf()
+                    return@launch
                 }
                 if (enabled) split = SplitTunnel(this@CoreVpnService, { mInterface }, ::configureVpnService)
                 if (!setupVpnService()) {
                     stopSelf()
                     return@launch
                 }
-                startService()
+                if (easyTierOnly) CoreServiceManager.registerEasyTierControls(this@CoreVpnService) else startService()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -152,7 +162,7 @@ class CoreVpnService : VpnService(), ServiceControl {
         }
 
         split?.start(vpnScope)
-        runTun2socks()
+        if (!easyTierOnly) runTun2socks()
         return true
     }
 
@@ -165,15 +175,21 @@ class CoreVpnService : VpnService(), ServiceControl {
 
         // Android VPN routes use the first IPv4 source. Keep the lease first until routes support a preferred source.
         overlayAddress?.let { builder.addAddress(it, 24) }
-        configureNetworkSettings(builder)
-
-        // Configure app-specific settings (session name and per-app proxy)
-        configurePerAppProxy(builder)
+        if (easyTierOnly) {
+            if (overlayAddress == null) builder.addAddress(SettingsManager.getCurrentVpnInterfaceAddressConfig().ipv4Client, 32)
+            builder.setSession(getString(R.string.et_title))
+                .setMtu(SettingsManager.getVpnMtu())
+                .addRoute("10.99.0.0", 24)
+                .allowFamily(OsConstants.AF_INET6)
+                .addDisallowedApplication(BuildConfig.APPLICATION_ID)
+        } else {
+            configureNetworkSettings(builder)
+            configurePerAppProxy(builder)
+            configurePlatformFeatures(builder)
+        }
 
         // Keep both core descriptors stable across a DHCP lease change.
         val previous = if (::mInterface.isInitialized) mInterface else null
-        // Configure platform-specific features
-        configurePlatformFeatures(builder)
 
         // Create a new interface using the builder and save the parameters
         try {
@@ -287,6 +303,7 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Handle the VPN service's own package according to the mode
         if (bypassApps) apps.add(selfPackageName) else apps.remove(selfPackageName)
 
+        var applied = false
         apps.forEach {
             try {
                 if (bypassApps) {
@@ -295,11 +312,13 @@ class CoreVpnService : VpnService(), ServiceControl {
                 } else {
                     // In proxy mode, only allow the selected apps
                     builder.addAllowedApplication(it)
+                    applied = true
                 }
             } catch (e: PackageManager.NameNotFoundException) {
                 LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to configure app", e)
             }
         }
+        if (!bypassApps && !applied && split != null) builder.addDisallowedApplication(selfPackageName)
     }
 
     /**

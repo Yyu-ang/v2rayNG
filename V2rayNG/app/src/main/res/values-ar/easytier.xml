@@ -8,4 +8,15 @@
     <string name="et_peers">عناوين النظراء (عنوان في كل سطر مثل udp://host:11010)</string>
     <string name="et_invalid">أكمل الحقول وتحقق من عناوين النظراء.</string>
     <string name="et_save_failed">تعذر حفظ الشبكة الخاصة.</string>
+    <string name="et_connecting">جارٍ الاتصال</string>
+    <string name="et_devices">الأجهزة المتصلة</string>
+    <string name="et_log">سجل التشغيل الأخير</string>
+    <string name="et_relay">ترحيل (معطل)</string>
+    <string name="et_direct">اتصال P2P مباشر</string>
+    <string name="et_apply">اتصل أو أعد تشغيل VPN</string>
+    <string name="et_mode">اختر وضع VPN أولاً</string>
+    <string name="et_current">الحالية</string>
+    <string name="et_no_ip">غير مخصص</string>
+    <string name="et_add">إضافة شبكة</string>
+    <string name="et_local">عنوان IP المحلي</string>
 </resources>

@@ -1,15 +1,32 @@
 package com.v2ray.ang.easytier
 
+import android.content.Intent
+import android.net.VpnService
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,93 +36,226 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.enums.PermissionType
+import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.helper.MessageHelper
+import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+import kotlin.coroutines.resume
 
 @Composable
 internal fun EasyTierSettings() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<Pair<EasyTierConfig, Boolean>?>(null) }
-    LaunchedEffect(context) {
-        state = withContext(Dispatchers.IO) { EasyTierConfig.load(context) }
+    SettingsMenuItem(title = stringResource(R.string.et_title), subtitle = stringResource(R.string.et_devices) + " · 10.99.0.0/24",
+        onClick = { context.startActivity(Intent(context, EasyTierActivity::class.java)) })
+}
+
+class EasyTierActivity : HelperBaseComponentActivity() {
+    private val permission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) startVpn() else notify(R.string.toast_permission_denied)
     }
-    val (config, preset) = state ?: return
-    var editing by remember { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
-    fun save(value: EasyTierConfig) {
-        if (saving) return
-        saving = true
-        scope.launch {
-            if (withContext(Dispatchers.IO) { value.save(preset) }) {
-                state = value to preset
-                editing = false
-            } else {
-                Toast.makeText(context, R.string.et_save_failed, Toast.LENGTH_LONG).show()
-            }
-            saving = false
+
+    private fun notify(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun startVpn() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
+        }
+        LauncherManager.startEasyTier(this)
+    }
+
+    private fun applyVpn(start: Boolean) {
+        if (!SettingsManager.isVpnMode() || SettingsManager.isRootMode()) {
+            if (start) notify(R.string.et_mode)
+            return
+        }
+        if (!start) return LauncherManager.restartService(this)
+        LauncherManager.restartServiceOrStart(this) {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@restartServiceOrStart
+            val request = VpnService.prepare(this)
+            if (request == null) startVpn() else permission.launch(request)
         }
     }
 
-    SettingsSwitchItem(
-        title = stringResource(R.string.et_title),
-        summary = stringResource(R.string.et_restart),
-        checked = config.enabled,
-        enabled = !saving,
-        onCheckedChange = { enabled ->
-            if (enabled && !config.valid()) editing = true
-            else save(EasyTierConfig(enabled, config.device, config.network, config.secret, config.peers))
+    @Composable
+    override fun ScreenContent() {
+        var state by remember { mutableStateOf<EasyTierProfiles?>(null) }
+        var status by remember { mutableStateOf<EasyTierStatus?>(null) }
+        var ready by remember { mutableStateOf(false) }
+        var events by remember { mutableStateOf<List<String>>(emptyList()) }
+        var editing by remember { mutableStateOf<EasyTierConfig?>(null) }
+        var deleting by remember { mutableStateOf<EasyTierConfig?>(null) }
+        var saving by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(Unit) {
+            state = withContext(Dispatchers.IO) {
+                runCatching { EasyTierProfiles.load(this@EasyTierActivity) }
+                    .onFailure { logEasyTierFailure("load", it) }.getOrNull()
+            }
+            if (state == null) notify(R.string.toast_config_file_invalid)
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    val result = withTimeoutOrNull(2000) {
+                        suspendCancellableCoroutine<android.os.Bundle?> { continuation ->
+                            MessageHelper.queryEasyTier(this@EasyTierActivity) { continuation.resume(it) }
+                        }
+                    }
+                    ready = result?.getBoolean("ready") == true
+                    status = result?.getString("status")?.let {
+                        withContext(Dispatchers.Default) { EasyTierStatus.gson.fromJson(it, EasyTierStatus::class.java) }
+                    }
+                    result?.getStringArrayList("events")?.let { events = it }
+                    delay(1500)
+                }
+            }
         }
-    )
-    if (config.enabled || preset) {
-        SettingsMenuItem(
-            title = stringResource(if (preset) R.string.et_device else R.string.et_edit),
-            subtitle = config.device,
-            onClick = { editing = true }
-        )
-    }
-    if (editing) {
-        val device = remember { TextFieldState(config.device) }
-        val network = remember { TextFieldState(config.network) }
-        val secret = remember { TextFieldState(if (preset) "" else config.secret) }
-        val peers = remember { TextFieldState(config.peers.joinToString("\n")) }
-        AlertDialog(
-            title = { Text(stringResource(R.string.et_title)) },
-            onDismissRequest = { editing = false },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) },
-                        lineLimits = TextFieldLineLimits.SingleLine)
-                    if (!preset) {
-                        OutlinedTextField(network, label = { Text(stringResource(R.string.et_network)) },
-                            lineLimits = TextFieldLineLimits.SingleLine)
-                        OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) })
-                        OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
+        fun save(next: EasyTierProfiles, connect: Boolean = false) {
+            if (saving) return
+            saving = true
+            scope.launch {
+                val success = withContext(Dispatchers.IO) {
+                    runCatching { next.save(this@EasyTierActivity) }.onFailure { logEasyTierFailure("save", it) }.getOrDefault(false)
+                }
+                if (success) {
+                    val previous = state
+                    state = next
+                    editing = null
+                    deleting = null
+                    if (connect || previous?.enabled == true && (previous.active != next.active || !next.enabled)) {
+                        status = null
+                        applyVpn(connect)
+                    }
+                } else notify(R.string.et_save_failed)
+                saving = false
+            }
+        }
+        Scaffold(topBar = { AppTopBar(stringResource(R.string.et_title), { finish() }, saving) }) { padding ->
+            val profiles = state ?: return@Scaffold
+            val active = profiles.active
+            val live = status?.takeIf { profiles.enabled && it.id == profiles.activeId }
+            val connection = when {
+                live == null || live.failure != null -> R.string.connection_not_connected
+                ready && live.connected -> R.string.connection_connected_tv
+                else -> R.string.et_connecting
+            }
+            val devices = live?.devices.orEmpty()
+            LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        SettingsSwitchItem(title = stringResource(connection),
+                            summary = "${stringResource(R.string.et_local)}: ${live?.ip ?: stringResource(R.string.et_no_ip)}",
+                            checked = profiles.enabled, enabled = !saving && active != null,
+                            onCheckedChange = { save(profiles.copy(enabled = it), it) })
+                        if (active != null) Text("${active.network} · ${active.device}", Modifier.padding(horizontal = 16.dp))
+                        if (profiles.enabled) TextButton(onClick = { applyVpn(true) }, enabled = !saving,
+                            modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.et_apply)) }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(enabled = !saving, onClick = {
-                    val value = EasyTierConfig(
-                        !preset || config.enabled, device.text.toString().trim(), network.text.toString().trim(),
-                        if (preset) config.secret else secret.text.toString(),
-                        peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty)
-                    )
-                    if (value.valid()) save(value)
-                    else Toast.makeText(context, R.string.et_invalid, Toast.LENGTH_LONG).show()
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.et_network), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Button(onClick = { editing = EasyTierConfig(device = Build.MODEL, id = UUID.randomUUID().toString()) }, enabled = !saving) {
+                            Text(stringResource(R.string.et_add))
+                        }
+                    }
+                }
+                items(profiles.profiles, key = { it.id }) { profile ->
+                    val selected = profile.id == profiles.activeId
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).selectable(selected, enabled = !saving, role = Role.RadioButton,
+                            onClick = { save(profiles.copy(activeId = profile.id)) }).padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RadioButton(selected, null)
+                            Column {
+                                Text(profile.network)
+                                Text(if (selected) stringResource(R.string.et_current) else profile.device,
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        TextButton(onClick = { editing = profile }, enabled = !saving) { Text(stringResource(R.string.action_edit)) }
+                        TextButton(onClick = { deleting = profile }, enabled = !saving) { Text(stringResource(R.string.action_delete)) }
+                    }
+                }
+                item {
+                    HorizontalDivider()
+                    Text("${stringResource(R.string.et_devices)} (${devices.size})", Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.titleMedium)
+                    if (devices.isEmpty()) Text(stringResource(R.string.toast_none_data))
+                }
+                items(devices) { device ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(device.name, style = MaterialTheme.typography.titleSmall)
+                            Text(device.ip ?: stringResource(R.string.et_no_ip), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text(device.ms?.let { "$it ms" } ?: "—")
+                        Text(stringResource(if (device.direct) R.string.et_direct else R.string.et_relay),
+                            color = if (device.direct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    }
+                }
+                item {
+                    HorizontalDivider()
+                    Text(stringResource(R.string.et_log), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    Text((events + live?.diagnostics.orEmpty()).joinToString("\n").ifEmpty { stringResource(R.string.toast_none_data) }, Modifier.padding(bottom = 24.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
             }
-        )
+            editing?.let { profile ->
+                ProfileEditor(profile, saving, { editing = null }) { save(profiles.put(it)) }
+            }
+            deleting?.let { profile ->
+                AlertDialog(onDismissRequest = { deleting = null }, title = { Text(profile.network) },
+                    text = { Text(stringResource(R.string.confirm_delete_profile)) },
+                    confirmButton = { TextButton({ save(profiles.remove(profile.id)) }, enabled = !saving) { Text(stringResource(R.string.action_delete)) } },
+                    dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.action_cancel)) } })
+            }
+        }
     }
+}
+
+@Composable
+private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () -> Unit, save: (EasyTierConfig) -> Unit) {
+    val device = remember { TextFieldState(profile.device) }
+    val network = remember { TextFieldState(profile.network) }
+    val secret = remember { TextFieldState(profile.secret) }
+    val peers = remember { TextFieldState(profile.peers.joinToString("\n")) }
+    var invalid by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(if (profile.network.isEmpty()) R.string.et_add else R.string.et_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(network, label = { Text(stringResource(R.string.et_network)) }, lineLimits = TextFieldLineLimits.SingleLine)
+                OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) }, textObfuscationMode = TextObfuscationMode.Hidden)
+                OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) }, lineLimits = TextFieldLineLimits.SingleLine)
+                OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
+                if (invalid) Text(stringResource(R.string.et_invalid), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !saving, onClick = {
+                val config = profile.copy(network = network.text.toString().trim(), secret = secret.text.toString(),
+                    device = device.text.toString().trim(), peers = peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty))
+                if (config.valid()) save(config) else invalid = true
+            }) { Text(stringResource(R.string.acc_save)) }
+        },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.action_cancel)) } })
 }

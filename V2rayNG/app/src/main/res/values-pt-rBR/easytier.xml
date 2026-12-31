@@ -8,4 +8,15 @@
     <string name="et_peers">Pares (um por linha, por exemplo udp://host:11010)</string>
     <string name="et_invalid">Preencha todos os campos e confira os endereços dos pares.</string>
     <string name="et_save_failed">Não foi possível salvar a rede privada.</string>
+    <string name="et_connecting">Conectando</string>
+    <string name="et_devices">Dispositivos online</string>
+    <string name="et_log">Registro recente</string>
+    <string name="et_relay">Retransmissão (bloqueada)</string>
+    <string name="et_direct">P2P direto</string>
+    <string name="et_apply">Conectar ou reiniciar a VPN</string>
+    <string name="et_mode">Selecione o modo VPN primeiro</string>
+    <string name="et_current">Atual</string>
+    <string name="et_no_ip">Não atribuído</string>
+    <string name="et_add">Adicionar rede</string>
+    <string name="et_local">IP local</string>
 </resources>

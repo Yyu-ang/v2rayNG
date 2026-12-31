@@ -1,0 +1,76 @@
+package com.v2ray.ang.easytier
+
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.v2ray.ang.easytier.EasyTierConfig.Companion.INSTANCE
+import java.net.InetAddress
+
+internal data class EasyTierDevice(val name: String, val ip: String?, val direct: Boolean, val ms: Long?)
+
+internal data class EasyTierStatus(
+    val id: String,
+    val address: Int = 0,
+    val devices: List<EasyTierDevice> = emptyList(),
+    val nat: String = "—",
+    val diagnostics: List<String> = emptyList(),
+    val failure: String? = null
+) {
+    val ip get() = ipv4(address)?.hostAddress
+    val directCount get() = devices.count { it.direct }
+    val connected get() = failure == null && ip != null && devices.any { it.direct && it.ip != null }
+
+    companion object {
+        val gson = Gson()
+        private val eventNames = setOf("TunDeviceReady", "TunDeviceError", "PeerAdded", "PeerRemoved",
+            "ListenerAddFailed", "ListenerAcceptFailed", "ConnectionError", "ConnectError", "DhcpIpv4Conflicted")
+
+        private fun diagnostic(raw: String): String? {
+            val entry = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return null
+            val event = entry.obj("event")?.keySet()?.firstOrNull { it in eventNames } ?: return null
+            val time = entry.text("time").substringAfter('T').take(8)
+            if (!time.matches(Regex("[0-9]{2}:[0-9]{2}:[0-9]{2}"))) return null
+            return "$time $event"
+        }
+
+        fun ipv4(value: Int): InetAddress? {
+            if (value ushr 8 != 0x0a6300 || (value and 255) !in 1..254) return null
+            return InetAddress.getByAddress(ByteArray(4) { (value ushr (24 - it * 8)).toByte() })
+        }
+
+        private fun JsonObject.obj(key: String) = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+        private fun JsonObject.text(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        private fun JsonObject.number(key: String) = text(key).toLongOrNull() ?: 0L
+        private fun JsonObject.address(key: String) = obj(key)?.obj("address")?.number("addr")?.toInt() ?: 0
+
+        fun parse(raw: String?, id: String): EasyTierStatus {
+            val info = raw?.let { JsonParser.parseString(it).asJsonObject.obj("map")?.obj(INSTANCE) }
+                ?: return EasyTierStatus(id)
+            if (info.text("running") == "false" || info.text("error_msg").isNotEmpty()) {
+                return EasyTierStatus(id, failure = "JNI")
+            }
+            val local = info.obj("my_node_info") ?: return EasyTierStatus(id)
+            val address = local.address("virtual_ipv4")
+            val devices = info.getAsJsonArray("peer_route_pairs")?.toList().orEmpty().mapNotNull { item ->
+                val pair = item.asJsonObject
+                val route = pair.obj("route") ?: return@mapNotNull null
+                val peerId = route.number("peer_id")
+                if (peerId == local.number("peer_id")) return@mapNotNull null
+                val live = pair.obj("peer")?.getAsJsonArray("conns")?.toList().orEmpty().map { it.asJsonObject }
+                    .filterNot { it.get("is_closed")?.asBoolean == true }
+                val latency = live.mapNotNull { it.obj("stats")?.number("latency_us")?.takeIf { value -> value > 0 } }.minOrNull()
+                val name = route.text("hostname").filterNot(Char::isISOControl).take(64)
+                EasyTierDevice(name.ifBlank { peerId.toString() }, ipv4(route.address("ipv4_addr"))?.hostAddress,
+                    live.isNotEmpty(), latency?.let { (it + 500) / 1000 } ?: route.number("path_latency").takeIf { it > 0 })
+            }.sortedBy { it.ip?.substringAfterLast('.')?.toIntOrNull() ?: 256 }
+            val types = listOf("—", "OpenInternet", "NoPAT", "FullCone", "Restricted", "PortRestricted",
+                "Symmetric", "SymUdpFirewall", "SymmetricEasyInc", "SymmetricEasyDec")
+            val nat = local.obj("stun_info")?.text("udp_nat_type").orEmpty()
+            return EasyTierStatus(id, if (ipv4(address) == null) 0 else address, devices,
+                types.getOrNull(nat.toIntOrNull() ?: -1) ?: types.firstOrNull { it.equals(nat, true) } ?: "—",
+                info.getAsJsonArray("events")?.toList().orEmpty().mapNotNull {
+                    if (it.isJsonPrimitive) diagnostic(it.asString) else null
+                }.distinct().take(6))
+        }
+    }
+}

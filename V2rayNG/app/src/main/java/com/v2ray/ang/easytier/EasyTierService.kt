@@ -20,7 +20,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.json.JSONObject
 
 /** Bound in its own process so a native fault cannot terminate the proxy daemon. */
 class EasyTierService : Service() {
@@ -29,21 +28,46 @@ class EasyTierService : Service() {
         val fd = message.obj as? ParcelFileDescriptor ?: return@Handler false
         val reply = message.replyTo
         scope.launch {
+            var id = ""
+            var phase = "MMKV"
+            fun report(status: EasyTierStatus) {
+                reply.send(Message.obtain(null, 0, status.address, 0).apply {
+                    data.putString("status", EasyTierStatus.gson.toJson(status))
+                    data.putString("event", status.failure ?: "DHCP ${status.ip ?: "—"} · UDP NAT ${status.nat} · P2P ${status.directCount}/${status.devices.size}")
+                })
+            }
+            fun failed(cause: Throwable) {
+                logEasyTierFailure("$id $phase", cause)
+                runCatching { report(EasyTierStatus(id, failure = "$phase: ${cause.javaClass.simpleName}")) }
+                    .onFailure { logEasyTierFailure("$id IPC", it) }
+            }
             try {
                 instanceLock.withLock {
-                    val (config, _) = EasyTierConfig.load(this@EasyTierService)
-                    if (!config.enabled) return@withLock
+                    val profiles = EasyTierProfiles.load(this@EasyTierService)
+                    val config = profiles.active?.takeIf { profiles.enabled } ?: return@withLock
+                    id = config.id
+                    phase = "JNI.start"
                     check(EasyTierJNI.runNetworkInstance(config.toml()) == 0)
                     try {
                         var current = 0
                         while (isActive) {
-                            val addr = address()
+                            phase = "JNI.info"
+                            val raw = EasyTierJNI.collectNetworkInfos(1)
+                            val status = try {
+                                EasyTierStatus.parse(raw, id)
+                            } catch (error: RuntimeException) {
+                                logEasyTierFailure("$id $phase", error)
+                                EasyTierStatus(id, current, failure = "$phase: ${error.javaClass.simpleName}")
+                            }
+                            val addr = status.address
                             if (addr != current) {
                                 // EasyTier drains its mobile NIC on every DHCP address change.
+                                phase = "JNI.TUN"
                                 if (addr != 0) check(EasyTierJNI.setTunFd(INSTANCE, fd.fd) == 0)
-                                reply.send(Message.obtain(null, 0, addr, 0))
                                 current = addr
                             }
+                            phase = "IPC"
+                            report(status)
                             delay(1500)
                         }
                     } finally {
@@ -53,21 +77,13 @@ class EasyTierService : Service() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logEasyTierFailure("network", e)
+                failed(e)
             } catch (e: LinkageError) {
-                logEasyTierFailure("JNI load", e)
+                failed(e)
             }
         }.invokeOnCompletion { fd.close() }
         true
     })
-
-    private fun address(): Int {
-        val info = JSONObject(EasyTierJNI.collectNetworkInfos(1) ?: return 0)
-            .optJSONObject("map")?.optJSONObject(INSTANCE) ?: return 0
-        val addr = info.optJSONObject("my_node_info")?.optJSONObject("virtual_ipv4")
-            ?.optJSONObject("address")?.optInt("addr") ?: return 0
-        return if (addr ushr 8 == 0x0a6300 && (addr and 255) in 1..254) addr else 0
-    }
 
     override fun onBind(intent: Intent): IBinder = endpoint.binder
 

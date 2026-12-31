@@ -8,4 +8,15 @@
     <string name="et_peers">Peer 位址（每行一個，如 udp://host:11010）</string>
     <string name="et_invalid">請填寫所有欄位並檢查 Peer 位址。</string>
     <string name="et_save_failed">無法儲存私人網路設定。</string>
+    <string name="et_connecting">連線中</string>
+    <string name="et_devices">線上裝置</string>
+    <string name="et_log">最近執行記錄</string>
+    <string name="et_relay">中繼（已停用）</string>
+    <string name="et_direct">P2P 直連</string>
+    <string name="et_apply">連線或重新啟動 VPN</string>
+    <string name="et_mode">請先切換到 VPN 模式</string>
+    <string name="et_current">使用中</string>
+    <string name="et_no_ip">未分配</string>
+    <string name="et_add">新增專網</string>
+    <string name="et_local">本機 IP</string>
 </resources>

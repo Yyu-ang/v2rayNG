@@ -8,4 +8,15 @@
     <string name="et_peers">د همزولو پتې (په هره کرښه کې یوه، لکه udp://host:11010)</string>
     <string name="et_invalid">ټولې خانې ډکې کړئ او د همزولو پتې وګورئ.</string>
     <string name="et_save_failed">شخصي شبکه خوندي نه شوه.</string>
+    <string name="et_connecting">نښلول کېږي</string>
+    <string name="et_devices">آنلاین وسایل</string>
+    <string name="et_log">وروستی راپور</string>
+    <string name="et_relay">رېلې (بند)</string>
+    <string name="et_direct">مستقیم P2P</string>
+    <string name="et_apply">VPN ونښلوئ یا بیا پیل کړئ</string>
+    <string name="et_mode">لومړی د VPN حالت وټاکئ</string>
+    <string name="et_current">اوسنی</string>
+    <string name="et_no_ip">نه دی ټاکل شوی</string>
+    <string name="et_add">شبکه زیاته کړئ</string>
+    <string name="et_local">ځايي IP</string>
 </resources>

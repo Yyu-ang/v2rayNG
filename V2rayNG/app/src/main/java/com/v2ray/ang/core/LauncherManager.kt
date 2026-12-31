@@ -20,6 +20,21 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
 object LauncherManager {
+    internal const val EASYTIER_ONLY = "${AppConfig.ANG_PACKAGE}.action.easytier.only"
+
+    internal fun startEasyTier(context: Context) {
+        if (!SettingsManager.isVpnMode() || SettingsManager.isRootMode()) return
+        if (!MmkvManager.getSelectServer().isNullOrEmpty()) {
+            startServiceFromToggle(context)
+            return
+        }
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, CoreVpnService::class.java).setAction(EASYTIER_ONLY))
+        } catch (error: RuntimeException) {
+            LogUtil.e(AppConfig.TAG, "VPN EasyTier foreground start failed", error)
+            context.toast(R.string.toast_services_failure)
+        }
+    }
 
     fun startServiceFromToggle(context: Context): Boolean {
         if (MmkvManager.getSelectServer().isNullOrEmpty()) {

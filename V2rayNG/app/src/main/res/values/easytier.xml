@@ -8,4 +8,15 @@
     <string name="et_peers">Peers (one per line, e.g. udp://host:11010)</string>
     <string name="et_invalid">Fill in all fields and check the peer addresses.</string>
     <string name="et_save_failed">Could not save the private network.</string>
+    <string name="et_connecting">Connecting</string>
+    <string name="et_devices">Online devices</string>
+    <string name="et_log">Recent activity</string>
+    <string name="et_relay">Relay (blocked)</string>
+    <string name="et_direct">P2P direct</string>
+    <string name="et_apply">Connect / restart VPN</string>
+    <string name="et_mode">Select VPN mode first</string>
+    <string name="et_current">Current</string>
+    <string name="et_no_ip">Not assigned</string>
+    <string name="et_add">Add network</string>
+    <string name="et_local">Local IP</string>
 </resources>

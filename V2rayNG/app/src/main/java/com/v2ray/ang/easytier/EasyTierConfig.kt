@@ -3,17 +3,21 @@ package com.v2ray.ang.easytier
 import android.content.Context
 import android.os.Build
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import java.net.URI
 
-internal class EasyTierConfig(
+internal data class EasyTierConfig(
     val enabled: Boolean = false,
     val device: String = "",
     val network: String = "",
     val secret: String = "",
-    val peers: List<String> = emptyList()
+    val peers: List<String> = emptyList(),
+    val id: String = "default"
 ) {
+    override fun toString() = "EasyTierConfig($id)"
+
     fun valid() = device.isNotBlank() && network.isNotBlank() && secret.isNotBlank() &&
         peers.isNotEmpty() && peers.all { peer ->
             runCatching {
@@ -28,7 +32,7 @@ internal class EasyTierConfig(
         appendLine("instance_name = \"$INSTANCE\"")
         appendLine("hostname = ${gson.toJson(device)}")
         appendLine("dhcp = \"10.99.0.0/24\"")
-        appendLine("listeners = [\"udp://0.0.0.0:0\"]")
+        appendLine("listeners = [\"udp://0.0.0.0:0\", \"tcp://0.0.0.0:0\", \"udp://[::]:0\", \"tcp://[::]:0\"]")
         appendLine("[network_identity]")
         appendLine("network_name = ${gson.toJson(network)}")
         appendLine("network_secret = ${gson.toJson(secret)}")
@@ -38,37 +42,70 @@ internal class EasyTierConfig(
         }
         appendLine("[flags]")
         appendLine("bind_device = false")
+        appendLine("need_p2p = true")
         appendLine("p2p_only = true")
         appendLine("disable_relay_data = true")
         appendLine("no_tun = false")
     }
 
-    fun save(preset: Boolean): Boolean {
-        // Never copy a packaged secret into user settings or their backups.
-        val stored = if (preset) EasyTierConfig(enabled, device) else this
-        return MmkvManager.encodeSettings(KEY, gson.toJson(stored))
-    }
-
     companion object {
         const val INSTANCE = "v2rayng"
+        private val gson = Gson()
+    }
+}
+
+internal data class EasyTierProfiles(
+    val enabled: Boolean,
+    val activeId: String?,
+    val profiles: List<EasyTierConfig>
+) {
+    val active get() = profiles.firstOrNull { it.id == activeId }
+
+    fun put(config: EasyTierConfig): EasyTierProfiles {
+        require(config.valid())
+        val updated = if (profiles.any { it.id == config.id }) {
+            profiles.map { if (it.id == config.id) config else it }
+        } else profiles + config
+        return copy(activeId = activeId ?: config.id, profiles = updated)
+    }
+
+    fun remove(id: String): EasyTierProfiles {
+        val remaining = profiles.filterNot { it.id == id }
+        return if (activeId == id) EasyTierProfiles(false, remaining.firstOrNull()?.id, remaining)
+        else copy(profiles = remaining)
+    }
+
+    fun encode(preset: EasyTierConfig?): String = gson.toJson(copy(profiles = profiles.map {
+        if (it.secret == preset?.secret) it.copy(secret = "") else it
+    }))
+
+    fun save(context: Context) = MmkvManager.encodeSettings(KEY, encode(preset(context)))
+
+    companion object {
         private const val KEY = "easytier_config"
         private const val ASSET = "easytier-private.json"
         private val gson = Gson()
 
-        fun load(context: Context): Pair<EasyTierConfig, Boolean> {
-            val saved = MmkvManager.decodeSettingsString(KEY)?.let {
+        private fun preset(context: Context): EasyTierConfig? {
+            if (ASSET !in context.assets.list("").orEmpty()) return null
+            return context.assets.open(ASSET).bufferedReader().use {
                 gson.fromJson(it, EasyTierConfig::class.java)
             }
-            if (ASSET !in context.assets.list("").orEmpty()) {
-                return (saved ?: EasyTierConfig()) to false
+        }
+
+        fun load(context: Context) = decode(MmkvManager.decodeSettingsString(KEY), preset(context), Build.MODEL)
+
+        fun decode(raw: String?, preset: EasyTierConfig?, model: String): EasyTierProfiles {
+            val json = raw?.let { JsonParser.parseString(it).asJsonObject }
+            if (json?.has("profiles") == true) {
+                val saved = gson.fromJson(json, EasyTierProfiles::class.java)
+                return saved.copy(profiles = saved.profiles.map {
+                    if (it.secret.isEmpty() && preset != null) it.copy(secret = preset.secret) else it
+                })
             }
-            val preset = context.assets.open(ASSET).bufferedReader().use {
-                gson.fromJson(it, EasyTierConfig::class.java)
-            }
-            return EasyTierConfig(
-                saved?.enabled ?: true, saved?.device?.ifBlank { null } ?: Build.MODEL,
-                preset.network, preset.secret, preset.peers
-            ) to true
+            val old = json?.let { gson.fromJson(it, EasyTierConfig::class.java) }
+            val first = old?.takeIf { it.valid() } ?: preset?.copy(device = old?.device?.ifBlank { model } ?: model)
+            return EasyTierProfiles(first != null && (old?.enabled ?: true), first?.id, listOfNotNull(first))
         }
     }
 }

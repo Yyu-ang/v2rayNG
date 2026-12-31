@@ -8,4 +8,15 @@
     <string name="et_peers">Узлы (по одному в строке, например udp://host:11010)</string>
     <string name="et_invalid">Заполните все поля и проверьте адреса узлов.</string>
     <string name="et_save_failed">Не удалось сохранить частную сеть.</string>
+    <string name="et_connecting">Подключение</string>
+    <string name="et_devices">Устройства в сети</string>
+    <string name="et_log">Журнал работы</string>
+    <string name="et_relay">Ретрансляция (запрещена)</string>
+    <string name="et_direct">Напрямую P2P</string>
+    <string name="et_apply">Подключить или перезапустить VPN</string>
+    <string name="et_mode">Сначала выберите режим VPN</string>
+    <string name="et_current">Текущая</string>
+    <string name="et_no_ip">Не назначен</string>
+    <string name="et_add">Добавить сеть</string>
+    <string name="et_local">Локальный IP</string>
 </resources>

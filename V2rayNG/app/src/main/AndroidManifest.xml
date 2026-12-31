@@ -139,6 +139,9 @@
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
+            android:name=".easytier.EasyTierActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.SettingsActivity"
             android:exported="false" />
 
