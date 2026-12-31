@@ -51,7 +51,7 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
           CARGO_PROFILE_RELEASE_OPT_LEVEL: 1
         run: |
-          sdkmanager "ndk;$NDK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK"
           bin="$ANDROID_HOME/ndk/$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           export PATH="$bin:$PATH"
           rustup target add "$TARGET"
