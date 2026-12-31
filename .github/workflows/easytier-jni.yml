@@ -2,7 +2,7 @@ name: EasyTier JNI
 on:
   push:
     branches: [feat/easytier-embed]
-    paths: [.github/workflows/easytier-jni.yml]
+    paths: [.github/workflows/easytier-jni.yml, .github/easytier-relay.patch]
   workflow_call:
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         id: cache
         with:
           path: out
-          key: jni-${{ matrix.abi }}-${{ hashFiles('.github/workflows/easytier-jni.yml') }}
+          key: jni-${{ matrix.abi }}-${{ hashFiles('.github/workflows/easytier-jni.yml', '.github/easytier-relay.patch') }}
       - uses: actions/checkout@v7
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -60,6 +60,7 @@ jobs:
           export "CC_$arch=$cc" "CXX_$arch=$cc++" "AR_$arch=$bin/llvm-ar"
           export "CARGO_TARGET_${arch^^}_LINKER=$cc"
           export LIBCLANG_PATH="$bin/../lib" BINDGEN_EXTRA_CLANG_ARGS="--target=${{ matrix.clang }}24 -D__ANDROID_MIN_SDK_VERSION__=24"
+          git apply ../.github/easytier-relay.patch
           # JNI parse errors may include the original TOML. Keep them out of logcat.
           sed -i 's/LevelFilter::Debug/LevelFilter::Off/' easytier-contrib/easytier-android-jni/src/logger.rs
           cargo build --locked --release -p easytier-android-jni --target "$TARGET"

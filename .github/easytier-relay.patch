@@ -1,0 +1,100 @@
+--- a/easytier-core/src/lib.rs
++++ b/easytier-core/src/lib.rs
+@@ -1,5 +1,16 @@
+ #[cfg(all(feature = "system-certificates", target_os = "android"))]
+ compile_error!("the system-certificates feature is not supported on Android");
++
++// One network per isolated v2rayNG service. Only affect its own OSPF table.
++#[derive(Default)]
++pub struct AndroidRelayPreference {
++    pub local_id: u32,
++    pub last: std::collections::BTreeSet<u32>,
++    pub changed: bool,
++}
++
++pub static ANDROID_RELAY: std::sync::LazyLock<std::sync::Mutex<AndroidRelayPreference>> =
++    std::sync::LazyLock::new(Default::default);
+
+ pub mod config;
+ pub mod connectivity;
+--- a/easytier/src/lib.rs
++++ b/easytier/src/lib.rs
+@@ -11,6 +11,7 @@
+ pub mod instance;
+ mod vpn_portal;
+
++pub use easytier_core::ANDROID_RELAY;
+ pub mod common;
+ #[cfg(feature = "management")]
+ pub mod core;
+--- a/easytier-contrib/easytier-android-jni/src/lib.rs
++++ b/easytier-contrib/easytier-android-jni/src/lib.rs
+@@ -35,6 +35,28 @@
+ use jni::objects::{JClass, JObject, JObjectArray, JString};
+ use jni::sys::{jboolean, jint, jstring};
+
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_com_easytier_jni_EasyTierJNI_setRelayPreference(
++    env: JNIEnv,
++    _class: JClass,
++    local_id: jint,
++    ids: jni::objects::JIntArray,
++) -> jint {
++    let Ok(len) = env.get_array_length(&ids) else { return -1 };
++    let mut values = vec![0; len as usize];
++    if env.get_int_array_region(&ids, 0, &mut values).is_err() {
++        return -1;
++    }
++    let last = values.into_iter().map(|id| id as u32).collect::<std::collections::BTreeSet<_>>();
++    let Ok(mut pref) = easytier::ANDROID_RELAY.lock() else { return -1 };
++    if pref.local_id != local_id as u32 || pref.last != last {
++        pref.local_id = local_id as u32;
++        pref.last = last;
++        pref.changed = true;
++    }
++    0
++}
++
+ /// Attach a TUN file descriptor to an EasyTier network instance.
+ ///
+ /// Java signature:
+--- a/easytier-core/src/peers/route/peer_ospf_route.rs
++++ b/easytier-core/src/peers/route/peer_ospf_route.rs
+@@ -447,6 +447,9 @@
+             }
+         }
+
++        let last = crate::ANDROID_RELAY.lock().ok()
++            .filter(|p| p.local_id == graph[*start_node])
++            .map(|p| p.last.clone()).unwrap_or_default();
+         for edge in graph.edge_references() {
+             let (src, tgt) = graph.edge_endpoints(edge.id()).unwrap();
+             let Some(src_path_len) = path_len_map.get(&src) else {
+@@ -456,7 +459,14 @@
+                 continue;
+             };
+             if *src_path_len + normalize_edge_cost(edge) == *tgt_path_len {
+-                subgraph.add_edge(src, tgt, *edge.weight());
++                // Only break equal-hop ties on transit out of a first hop. The official
++                // cost modulus strips the penalty from the reported path latency.
++                let penalty = if *src_path_len == 1 && last.contains(&graph[src]) {
++                    AVOID_RELAY_COST
++                } else {
++                    0
++                };
++                subgraph.add_edge(src, tgt, *edge.weight() + penalty);
+             }
+         }
+
+@@ -4489,7 +4499,10 @@
+                 session_mgr.sync_now("update_my_infos");
+             }
+
+-            if service_impl.cost_calculator_need_update() {
++            let preference_changed = crate::ANDROID_RELAY.lock().is_ok_and(|mut pref| {
++                pref.local_id == service_impl.my_peer_id && std::mem::take(&mut pref.changed)
++            });
++            if service_impl.cost_calculator_need_update() || preference_changed {
+                 tracing::debug!("cost_calculator_need_update");
+                 service_impl.synced_route_info.version.inc();
+                 service_impl.update_route_table();
