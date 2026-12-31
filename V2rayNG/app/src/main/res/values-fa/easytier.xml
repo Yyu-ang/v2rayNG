@@ -30,4 +30,6 @@
     <string name="et_no_ip">تخصیص نیافته</string>
     <string name="et_add">افزودن شبکه</string>
     <string name="et_local">IP محلی</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">پروکسی هر برنامه بر دسترسی به EasyTier تأثیری ندارد.</string>
 </resources>

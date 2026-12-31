@@ -22,6 +22,17 @@ class EasyTierConfigTest {
     }
 
     @Test
+    fun validatesAndPersistsTheDhcpNetwork() {
+        val config = EasyTierConfig(true, "phone", "test", "test", listOf("udp://host:11010"), subnet = "172.20.128.0/17")
+        assertTrue(config.toml().contains("dhcp = \"172.20.128.0/17\""))
+        val saved = EasyTierProfiles(true, config.id, listOf(config)).encode(null)
+        assertTrue(EasyTierProfiles.decode(saved, null, "").active == config)
+        for (bad in listOf("::/64", "10.1.0.1/24", "0.0.0.0/0", "256.1.2.0/24", "10.0.0.0/31", "10.0.0.0/24\n")) {
+            assertFalse(config.copy(subnet = bad).valid())
+        }
+    }
+
+    @Test
     fun rejectsEmptyOrInvalidPeerLists() {
         for (peers in listOf(emptyList(), listOf("missing"), listOf("tcp://host:0"), listOf("udp://host:70000"))) {
             assertFalse(EasyTierConfig(true, "AB", "test", "test", peers).valid())

@@ -40,7 +40,7 @@ internal data class EasyTierStatus(
         }
 
         fun ipv4(value: Int): InetAddress? {
-            if (value ushr 8 != 0x0a6300 || (value and 255) !in 1..254) return null
+            if (value == 0) return null
             return InetAddress.getByAddress(ByteArray(4) { (value ushr (24 - it * 8)).toByte() })
         }
 
@@ -70,6 +70,7 @@ internal data class EasyTierStatus(
                 return EasyTierStatus(id, failure = "JNI")
             }
             val local = info.obj("my_node_info") ?: return EasyTierStatus(id)
+            val subnet = PacketRoute(config.subnet)
             val address = local.address("virtual_ipv4")
             val publicIps = config.peers.mapNotNull(::publicIp).toSet()
             val last = mutableListOf<Int>()
@@ -96,14 +97,14 @@ internal data class EasyTierStatus(
                 if (live.isNotEmpty() && publicServer != config.publicFirst) last.add(peerId.toInt())
                 val hop = route.number("next_hop_peer_id")
                 val via = names[hop]?.takeIf { live.isEmpty() && hop != peerId && it.isNotBlank() }
-                EasyTierDevice(name, ipv4(route.address("ipv4_addr"))?.hostAddress, live.isNotEmpty(),
+                EasyTierDevice(name, route.address("ipv4_addr").takeIf(subnet::isHost)?.let(::ipv4)?.hostAddress, live.isNotEmpty(),
                     latency?.let { (it + 500) / 1000 } ?: route.number("path_latency").takeIf { it > 0 }, via, publicServer)
             }.sortedBy { it.ip?.substringAfterLast('.')?.toIntOrNull() ?: 256 }
             if (config.relayFallback) setPreference(local.number("peer_id").toInt(), last.toIntArray())
             val types = listOf("—", "OpenInternet", "NoPAT", "FullCone", "Restricted", "PortRestricted",
                 "Symmetric", "SymUdpFirewall", "SymmetricEasyInc", "SymmetricEasyDec")
             val nat = local.obj("stun_info")?.text("udp_nat_type").orEmpty()
-            return EasyTierStatus(id, if (ipv4(address) == null) 0 else address, devices,
+            return EasyTierStatus(id, if (subnet.isHost(address)) address else 0, devices,
                 types.getOrNull(nat.toIntOrNull() ?: -1) ?: types.firstOrNull { it.equals(nat, true) } ?: "—",
                 info.getAsJsonArray("events")?.toList().orEmpty().mapNotNull {
                     if (it.isJsonPrimitive) diagnostic(it.asString) else null

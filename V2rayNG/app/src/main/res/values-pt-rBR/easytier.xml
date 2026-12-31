@@ -30,4 +30,6 @@
     <string name="et_no_ip">Não atribuído</string>
     <string name="et_add">Adicionar rede</string>
     <string name="et_local">IP local</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">O proxy por aplicativo não afeta o acesso ao EasyTier.</string>
 </resources>

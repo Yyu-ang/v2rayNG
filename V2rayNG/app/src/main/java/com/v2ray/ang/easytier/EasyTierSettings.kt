@@ -66,7 +66,7 @@ import kotlin.coroutines.resume
 @Composable
 internal fun EasyTierSettings() {
     val context = LocalContext.current
-    SettingsMenuItem(title = stringResource(R.string.et_title), subtitle = stringResource(R.string.et_devices) + " · 10.99.0.0/24",
+    SettingsMenuItem(title = stringResource(R.string.et_title), subtitle = stringResource(R.string.et_devices),
         onClick = { context.startActivity(Intent(context, EasyTierActivity::class.java)) })
 }
 
@@ -273,6 +273,7 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
     val network = remember { TextFieldState(profile.network) }
     val secret = remember { TextFieldState(profile.secret) }
     val peers = remember { TextFieldState(profile.peers.joinToString("\n")) }
+    val subnet = remember { TextFieldState(profile.subnet) }
     val servers = remember { TextFieldState(profile.publicNodes.joinToString("\n")) }
     var invalid by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(if (profile.network.isEmpty()) R.string.et_add else R.string.et_edit)) },
@@ -281,6 +282,7 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
                 OutlinedTextField(network, label = { Text(stringResource(R.string.et_network)) }, lineLimits = TextFieldLineLimits.SingleLine)
                 OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) }, textObfuscationMode = TextObfuscationMode.Hidden)
                 OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) }, lineLimits = TextFieldLineLimits.SingleLine)
+                OutlinedTextField(subnet, label = { Text(stringResource(R.string.et_subnet)) }, lineLimits = TextFieldLineLimits.SingleLine)
                 OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
                 OutlinedTextField(servers, label = { Text(stringResource(R.string.et_servers)) })
                 if (invalid) Text(stringResource(R.string.et_invalid), color = MaterialTheme.colorScheme.error)
@@ -289,6 +291,7 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
         confirmButton = {
             TextButton(enabled = !saving, onClick = {
                 val config = profile.copy(network = network.text.toString().trim(), secret = secret.text.toString(),
+                    subnet = subnet.text.toString().trim(),
                     publicNodes = servers.text.lines().map(String::trim).filter(String::isNotEmpty),
                     device = device.text.toString().trim(), peers = peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty))
                 if (config.valid()) save(config) else invalid = true

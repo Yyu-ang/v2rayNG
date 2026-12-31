@@ -30,7 +30,7 @@ object PackageUidResolver {
         return packageUidCache.entries.firstOrNull { it.value == uid }?.key
     }
 
-    private fun resolveUid(context: Context, packageName: String): String? {
+    internal fun resolveUid(context: Context, packageName: String): String? {
         // Special token for connections whose UID cannot be resolved (mapped to -1)
         if (packageName == AppConfig.UNIDENTIFIED_PACKAGE) {
             val uid = "-1"

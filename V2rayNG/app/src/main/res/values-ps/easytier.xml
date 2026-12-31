@@ -30,4 +30,6 @@
     <string name="et_no_ip">نه دی ټاکل شوی</string>
     <string name="et_add">شبکه زیاته کړئ</string>
     <string name="et_local">ځايي IP</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">د هر اپ پراکسي امستنې EasyTier ته پر لاسرسي اغېز نه کوي.</string>
 </resources>

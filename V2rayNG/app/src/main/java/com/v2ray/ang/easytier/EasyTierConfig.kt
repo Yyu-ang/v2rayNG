@@ -17,12 +17,13 @@ internal data class EasyTierConfig(
     val id: String = "default",
     val relayFallback: Boolean = true,
     val publicFirst: Boolean = false,
-    val publicNodes: List<String> = emptyList()
+    val publicNodes: List<String> = emptyList(),
+    val subnet: String = "10.99.0.0/24"
 ) {
     override fun toString() = "EasyTierConfig($id)"
 
     fun valid() = device.isNotBlank() && network.isNotBlank() && secret.isNotBlank() &&
-        peers.isNotEmpty() && peers.all { peer ->
+        runCatching { PacketRoute(subnet) }.isSuccess && peers.isNotEmpty() && peers.all { peer ->
             runCatching {
                 val uri = URI(peer)
                 uri.scheme in setOf("udp", "tcp", "ws", "wss", "quic", "wg") &&
@@ -34,7 +35,7 @@ internal data class EasyTierConfig(
         require(valid())
         appendLine("instance_name = \"$INSTANCE\"")
         appendLine("hostname = ${gson.toJson(device)}")
-        appendLine("dhcp = \"10.99.0.0/24\"")
+        appendLine("dhcp = \"$subnet\"")
         appendLine("listeners = [\"udp://0.0.0.0:0\", \"tcp://0.0.0.0:0\", \"udp://[::]:0\", \"tcp://[::]:0\"]")
         appendLine("[network_identity]")
         appendLine("network_name = ${gson.toJson(network)}")

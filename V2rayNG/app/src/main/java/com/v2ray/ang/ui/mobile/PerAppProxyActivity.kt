@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
@@ -242,6 +243,14 @@ fun PerAppProxyScreen(
                         )
                     }
                 }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                Text(
+                    text = stringResource(R.string.et_per_app),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             AppDivider()
 

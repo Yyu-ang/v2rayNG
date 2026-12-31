@@ -45,11 +45,17 @@ class EasyTierManagementTest {
         assertFalse(EasyTierStatus.parse(json.replace("\"stats\"", "\"is_closed\":true,\"stats\""), "id").connected)
         assertFalse(EasyTierStatus.parse(json.replace("174260231", "1"), "id").connected)
         assertFalse(EasyTierStatus.parse(null, "id").connected)
+        val other = preset.copy(subnet = "10.100.0.0/16")
+        assertNull(EasyTierStatus.parse(json, "id", other).ip)
+        val moved = json.replace("174260231", "174325767").replace("174260228", "174325764")
+        assertEquals("10.100.0.7", EasyTierStatus.parse(moved, "id", other).ip)
+        assertEquals("10.100.0.4", EasyTierStatus.parse(moved, "id", other).devices.first().ip)
     }
 
     @Test
     fun oldProfilesDefaultToJumpFirstAndKeepEditedPolicy() {
         val old = EasyTierProfiles.decode("""{"profiles":[{"id":"default"}],"activeId":"default","enabled":true}""", null, "model")
+        assertEquals("10.99.0.0/24", old.active!!.subnet)
         assertTrue(old.active!!.relayFallback)
         assertFalse(old.active!!.publicFirst)
         val edited = preset.copy(relayFallback = false, publicFirst = true, publicNodes = listOf("server"))

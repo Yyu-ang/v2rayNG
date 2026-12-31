@@ -30,4 +30,6 @@
     <string name="et_no_ip">Təyin edilməyib</string>
     <string name="et_add">Şəbəkə əlavə et</string>
     <string name="et_local">Yerli IP</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">Tətbiq üzrə proksi ayarları EasyTier girişinə təsir etmir.</string>
 </resources>

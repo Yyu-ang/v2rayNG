@@ -18,6 +18,7 @@ import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.service.CoreVpnService
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -124,7 +125,7 @@ object CoreConfigManager {
             }
         }
 
-        if (!needTun()) {
+        if (!needTun(context)) {
             return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
         }
 
@@ -181,7 +182,7 @@ object CoreConfigManager {
         v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
         v2rayConfig.remarks = primaryResolvedOutbound.entry.profile.remarks
 
-        configureInbounds(v2rayConfig)
+        configureInbounds(configContext.context, v2rayConfig)
 
         if (v2rayConfig.outbounds.isNotEmpty()) {
             v2rayConfig.outbounds.removeAt(0)
@@ -486,7 +487,7 @@ object CoreConfigManager {
     private fun initV2rayConfig(configContext: CoreConfigContext): V2rayConfig {
         val context = configContext.context
         val assets: String
-        if (needTun()) {
+        if (needTun(context)) {
             assets = initConfigCacheWithTun ?: Utils.readTextFromAssets(context, "v2ray_config_with_tun.json")
             if (TextUtils.isEmpty(assets)) {
                 error("Missing asset: v2ray_config_with_tun.json")
@@ -509,16 +510,18 @@ object CoreConfigManager {
 
     //region some sub function
 
-    private fun needTun(): Boolean {
-        return SettingsManager.isVpnMode() && !SettingsManager.isUsingHevTun()
-    }
+    // HEV replaces the app socket with a SOCKS connection, losing the original five-tuple.
+    internal fun useHev(context: Context) =
+        (context as? CoreVpnService)?.perAppRouting == null && SettingsManager.isUsingHevTun()
+
+    private fun needTun(context: Context) = SettingsManager.isVpnMode() && !useHev(context)
 
     /**
      * Configure inbound listeners and related runtime options.
      */
-    private fun configureInbounds(v2rayConfig: V2rayConfig) {
+    private fun configureInbounds(context: Context, v2rayConfig: V2rayConfig) {
         val vpn = SettingsManager.isVpnMode()
-        val useHev = SettingsManager.isUsingHevTun()
+        val useHev = useHev(context)
         val forcedByHev = vpn && useHev
         val forcedBySocksRoot = SettingsManager.isRootMode()
                 || MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_LAN_SHARING)
@@ -578,7 +581,7 @@ object CoreConfigManager {
             v2rayConfig.inbounds.removeIf { it.protocol == "socks" || it.protocol == "http" }
         }
 
-        if (needTun()) {
+        if (needTun(context)) {
             val inboundTun = v2rayConfig.inbounds.firstOrNull { e -> e.tag == "tun" }
             inboundTun?.settings?.mtu = SettingsManager.getVpnMtu()
             inboundTun?.sniffing = inbound1.sniffing
@@ -660,7 +663,7 @@ object CoreConfigManager {
         }
 
         if (SettingsManager.isVpnMode()) {
-            if (SettingsManager.isUsingHevTun()) {
+            if (useHev(configContext.context)) {
                 //hev-socks5-tunnel dns routing
                 v2rayConfig.routing.rules.add(
                     0, V2rayConfig.RoutingBean.RulesBean(

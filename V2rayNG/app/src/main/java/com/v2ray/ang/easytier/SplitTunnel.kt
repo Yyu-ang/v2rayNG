@@ -38,6 +38,7 @@ import java.util.Locale
 /** One datagram equals one raw IP packet in both directions. Neither core reads the system TUN. */
 internal class SplitTunnel(
     private val vpn: VpnService,
+    val route: PacketRoute,
     private val tun: () -> ParcelFileDescriptor,
     private val configure: (InetAddress?) -> Boolean
 ) : Closeable, ServiceConnection {
@@ -125,7 +126,7 @@ internal class SplitTunnel(
                         try {
                             val count = Os.read(ports[i].fd, packet, 0, packet.size)
                             if (count <= 0) continue
-                            val target = if (i == 0) PacketRoute.destination(packet, count) else 0
+                            val target = if (i == 0) route.destination(packet, count) else 0
                             if ((i == PacketRoute.EASYTIER || target == PacketRoute.EASYTIER) && !ready) continue
                             if (target != 0 && Build.VERSION.SDK_INT < 30) {
                                 writable[0].fd = ports[target].fd

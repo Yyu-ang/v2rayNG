@@ -30,4 +30,6 @@
     <string name="et_no_ip">Не назначен</string>
     <string name="et_add">Добавить сеть</string>
     <string name="et_local">Локальный IP</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">Настройки прокси для приложений не влияют на доступ к EasyTier.</string>
 </resources>

@@ -138,7 +138,6 @@ object CoreServiceManager {
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
@@ -151,7 +150,7 @@ object CoreServiceManager {
         } else {
             ""
         }
-        if (SettingsManager.isUsingHevTun()) {
+        if (CoreConfigManager.useHev(service)) {
             tunFd = 0
         }
 
@@ -159,7 +158,8 @@ object CoreServiceManager {
         if (dialerAddr.isNotNullEmpty()) {
             CoreNativeManager.reconcileBrowserDialer(dialerAddr)
         }
-        coreController.startLoop(result.content, tunFd)
+        val perApp = (service as? CoreVpnService)?.perAppRouting
+        coreController.startLoop(perApp?.configure(result.content) ?: result.content, tunFd)
 
         if (!isRunning()) {
             error("Core failed to start")
@@ -459,12 +459,11 @@ object CoreServiceManager {
                     proto,
                     InetSocketAddress(srcIP, srcPort.toInt()),
                     InetSocketAddress(destIP, destPort.toInt())
-                ).toLong()
-                LogUtil.d(AppConfig.TAG, "ProcessFinder: Find $network connection from $srcIP:$srcPort to $destIP:$destPort, uid=$uid")
-                //LogUtil.d(AppConfig.TAG, "ProcessFinder: Find $network connection from $srcIP:$srcPort to $destIP:$destPort, uid=$uid,${PackageUidResolver.uidToPackageName(uid.toString())}")
-
-                uid
-            } catch (_: Exception) {
+                )
+                val perApp = (getService() as? CoreVpnService)?.perAppRouting
+                perApp?.process(uid, destPort.toInt()) ?: uid.toLong()
+            } catch (e: Exception) {
+                LogUtil.w(AppConfig.TAG, "VPN ProcessFinder: UID lookup failed", e)
                 -1L
             }
         }

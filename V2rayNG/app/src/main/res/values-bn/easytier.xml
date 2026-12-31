@@ -30,4 +30,6 @@
     <string name="et_no_ip">বরাদ্দ হয়নি</string>
     <string name="et_add">নেটওয়ার্ক যোগ করুন</string>
     <string name="et_local">স্থানীয় IP</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">অ্যাপভিত্তিক প্রক্সি সেটিংস EasyTier সংযোগে প্রভাব ফেলে না।</string>
 </resources>

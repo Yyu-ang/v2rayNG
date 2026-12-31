@@ -18,9 +18,12 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.contracts.Tun2SocksControl
+import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.easytier.EasyTierProfiles
+import com.v2ray.ang.easytier.PacketRoute
+import com.v2ray.ang.easytier.PerAppRouting
 import com.v2ray.ang.easytier.SplitTunnel
 import com.v2ray.ang.easytier.logEasyTierFailure
 import com.v2ray.ang.handler.AppLocaleManager
@@ -29,6 +32,7 @@ import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.root.RootLanSharing
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.PackageUidResolver
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +54,8 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     private val vpnScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var split: SplitTunnel? = null
+    @Volatile internal var perAppRouting: PerAppRouting? = null
+        private set
     internal var easyTierOnly = false
         private set
     private val proxyInterface get() = split?.proxy ?: mInterface
@@ -86,14 +92,19 @@ class CoreVpnService : VpnService(), ServiceControl {
         easyTierOnly = intent?.action == LauncherManager.EASYTIER_ONLY
         vpnScope.launch {
             try {
-                val enabled = withContext(Dispatchers.IO) {
-                    EasyTierProfiles.load(this@CoreVpnService).run { enabled && active != null }
+                val route = withContext(Dispatchers.IO) {
+                    val profiles = EasyTierProfiles.load(this@CoreVpnService)
+                    val active = profiles.active?.takeIf { profiles.enabled } ?: return@withContext null
+                    if (!easyTierOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        perAppRouting = loadPerAppRouting()
+                    }
+                    PacketRoute(active.subnet)
                 }
-                if (easyTierOnly && !enabled) {
+                if (easyTierOnly && route == null) {
                     stopSelf()
                     return@launch
                 }
-                if (enabled) split = SplitTunnel(this@CoreVpnService, { mInterface }, ::configureVpnService)
+                if (route != null) split = SplitTunnel(this@CoreVpnService, route, { mInterface }, ::configureVpnService)
                 if (!setupVpnService()) {
                     stopSelf()
                     return@launch
@@ -174,12 +185,15 @@ class CoreVpnService : VpnService(), ServiceControl {
         val builder = Builder()
 
         // Android VPN routes use the first IPv4 source. Keep the lease first until routes support a preferred source.
-        overlayAddress?.let { builder.addAddress(it, 24) }
+        val route = split?.route
+        if (route != null) {
+            overlayAddress?.let { builder.addAddress(it, route.prefix) }
+            builder.addRoute(route.address, route.prefix)
+        }
         if (easyTierOnly) {
             if (overlayAddress == null) builder.addAddress(SettingsManager.getCurrentVpnInterfaceAddressConfig().ipv4Client, 32)
             builder.setSession(getString(R.string.et_title))
                 .setMtu(SettingsManager.getVpnMtu())
-                .addRoute("10.99.0.0", 24)
                 .allowFamily(OsConstants.AF_INET6)
                 .addDisallowedApplication(BuildConfig.APPLICATION_ID)
         } else {
@@ -232,10 +246,8 @@ class CoreVpnService : VpnService(), ServiceControl {
             builder.addRoute("0.0.0.0", 0)
         }
 
-        if (split != null) builder.addRoute("10.99.0.0", 24)
-
-        // Configure IPv6 if enabled
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
+        // A shared TUN must also carry IPv6 for apps that used to bypass the VPN.
+        if (perAppRouting != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
             builder.addAddress(vpnConfig.ipv6Client, 126)
             if (bypassLan) {
                 builder.addRoute("2000::", 3) // Currently only 1/8 of total IPv6 is in use
@@ -267,14 +279,24 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Android Q (API 29) and above: Configure metering and HTTP proxy
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
-            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
+            if (perAppRouting == null && MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
                 builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
             }
         }
     }
 
+    private fun loadPerAppRouting(): PerAppRouting? {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)) return null
+        val packages = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET).orEmpty()
+        val selected = packages.mapNotNullTo(mutableSetOf()) {
+            PackageUidResolver.resolveUid(this, it)?.toIntOrNull()
+        }
+        return PerAppRouting(selected, MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS))
+    }
+
     /**
      * Configures per-app proxy rules for the VPN builder.
+     * With EasyTier on API 29+, only exclude our sockets and let Xray classify external flows.
      *
      * - If per-app proxy is not enabled, disallow the VPN service's own package.
      * - If no apps are selected, disallow the VPN service's own package.
@@ -286,8 +308,8 @@ class CoreVpnService : VpnService(), ServiceControl {
     private fun configurePerAppProxy(builder: Builder) {
         val selfPackageName = BuildConfig.APPLICATION_ID
 
-        // If per-app proxy is not enabled, disallow the VPN service's own package and return
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY) == false) {
+        // The excluded service UID also keeps Xray freedom sockets out of the TUN.
+        if (perAppRouting != null || !MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)) {
             builder.addDisallowedApplication(selfPackageName)
             return
         }
@@ -326,7 +348,7 @@ class CoreVpnService : VpnService(), ServiceControl {
      * Starts the tun2socks process with the appropriate parameters.
      */
     private fun runTun2socks() {
-        if (SettingsManager.isUsingHevTun()) {
+        if (CoreConfigManager.useHev(this)) {
             tun2SocksService = TProxyService(
                 context = applicationContext,
                 vpnInterface = proxyInterface,

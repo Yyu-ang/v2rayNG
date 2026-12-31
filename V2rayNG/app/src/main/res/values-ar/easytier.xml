@@ -30,4 +30,6 @@
     <string name="et_no_ip">غير مخصص</string>
     <string name="et_add">إضافة شبكة</string>
     <string name="et_local">عنوان IP المحلي</string>
+    <string name="et_subnet">IPv4 (CIDR)</string>
+    <string name="et_per_app">لا تؤثر إعدادات الوكيل لكل تطبيق على الوصول إلى EasyTier.</string>
 </resources>
