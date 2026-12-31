@@ -59,6 +59,7 @@ jobs:
           cc="$bin/${{ matrix.clang }}24-clang"
           export "CC_$arch=$cc" "CXX_$arch=$cc++" "AR_$arch=$bin/llvm-ar"
           export "CARGO_TARGET_${arch^^}_LINKER=$cc"
+          export LIBCLANG_PATH="$bin/../lib" BINDGEN_EXTRA_CLANG_ARGS="--target=${{ matrix.clang }}24 -D__ANDROID_MIN_SDK_VERSION__=24"
           # JNI parse errors may include the original TOML. Keep them out of logcat.
           sed -i 's/LevelFilter::Debug/LevelFilter::Off/' easytier-contrib/easytier-android-jni/src/logger.rs
           cargo build --locked --release -p easytier-android-jni --target "$TARGET"
