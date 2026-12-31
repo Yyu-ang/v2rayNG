@@ -1,0 +1,71 @@
+name: EasyTier JNI
+on:
+  push:
+    branches: [feat/easytier-embed]
+    paths: [.github/workflows/easytier-jni.yml]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64-v8a, target: aarch64-linux-android, clang: aarch64-linux-android }
+          - { abi: x86_64, target: x86_64-linux-android, clang: x86_64-linux-android }
+          - { abi: armeabi-v7a, target: armv7-linux-androideabi, clang: armv7a-linux-androideabi }
+          - { abi: x86, target: i686-linux-android, clang: i686-linux-android }
+    env:
+      # EasyTier v2.7.2
+      REV: 2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c
+      TARGET: ${{ matrix.target }}
+      NDK: '30.0.16248370'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: out
+          key: jni-${{ matrix.abi }}-${{ hashFiles('.github/workflows/easytier-jni.yml') }}
+      - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: EasyTier/EasyTier
+          ref: ${{ env.REV }}
+          path: src
+          persist-credentials: false
+      - uses: arduino/setup-protoc@v3
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          version: '35.1'
+          repo-token: ${{ github.token }}
+      - name: Cross-compile JNI with statically linked EasyTier FFI
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: src
+        env:
+          CARGO_PROFILE_RELEASE_LTO: 'false'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: 1
+        run: |
+          sdkmanager "ndk;$NDK"
+          bin="$ANDROID_HOME/ndk/$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$bin:$PATH"
+          rustup target add "$TARGET"
+          arch=${TARGET//-/_}
+          cc="$bin/${{ matrix.clang }}24-clang"
+          export "CC_$arch=$cc" "CXX_$arch=$cc++" "AR_$arch=$bin/llvm-ar"
+          export "CARGO_TARGET_${arch^^}_LINKER=$cc"
+          # JNI parse errors may include the original TOML. Keep them out of logcat.
+          sed -i 's/LevelFilter::Debug/LevelFilter::Off/' easytier-contrib/easytier-android-jni/src/logger.rs
+          cargo build --locked --release -p easytier-android-jni --target "$TARGET"
+          mkdir -p ../out/${{ matrix.abi }}
+          cp target/$TARGET/release/libeasytier_android_jni.so ../out/${{ matrix.abi }}/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: easytier-${{ matrix.abi }}
+          path: out/
+          if-no-files-found: error
