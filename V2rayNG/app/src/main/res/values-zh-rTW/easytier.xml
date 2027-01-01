@@ -18,6 +18,9 @@
     <string name="et_fallback">中繼備援</string>
     <string name="et_fallback_on">優先 P2P 直連，失敗時使用中繼。</string>
     <string name="et_fallback_off">僅限直連，無法直連的裝置將無法存取。</string>
+    <string name="et_local_relay">允許透過本機中繼</string>
+    <string name="et_local_relay_on">其他裝置可透過本機轉送流量。</string>
+    <string name="et_local_relay_off">不為其他裝置轉送流量，不影響本機連線。</string>
     <string name="et_priority">中繼優先順序（跳數相同時）</string>
     <string name="et_jump_first">一般節點優先</string>
     <string name="et_public_first">公網中繼優先</string>

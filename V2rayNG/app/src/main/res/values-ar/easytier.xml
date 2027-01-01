@@ -18,6 +18,9 @@
     <string name="et_fallback">ترحيل احتياطي</string>
     <string name="et_fallback_on">استخدام الترحيل عند فشل الاتصال المباشر.</string>
     <string name="et_fallback_off">اتصال مباشر فقط. لن تتاح الأجهزة الأخرى.</string>
+    <string name="et_local_relay">السماح بالترحيل عبر هذا الجهاز</string>
+    <string name="et_local_relay_on">يمكن للأجهزة الأخرى تمرير البيانات عبر هذا الجهاز.</string>
+    <string name="et_local_relay_off">لن يرحّل هذا الجهاز بيانات الأجهزة الأخرى. لا تتأثر اتصالاته الخاصة.</string>
     <string name="et_priority">الأولوية عند تساوي عدد القفزات</string>
     <string name="et_jump_first">عقدة عادية أولاً</string>
     <string name="et_public_first">خادم عام أولاً</string>

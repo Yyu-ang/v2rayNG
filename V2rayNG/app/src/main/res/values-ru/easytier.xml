@@ -18,6 +18,9 @@
     <string name="et_fallback">Резервная ретрансляция</string>
     <string name="et_fallback_on">При сбое прямого соединения используется ретранслятор.</string>
     <string name="et_fallback_off">Только напрямую. Прочие устройства недоступны.</string>
+    <string name="et_local_relay">Разрешить ретрансляцию через это устройство</string>
+    <string name="et_local_relay_on">Другие устройства могут передавать трафик через это устройство.</string>
+    <string name="et_local_relay_off">Ретрансляция для других устройств отключена. Собственные подключения не затронуты.</string>
     <string name="et_priority">Приоритет при равном числе переходов</string>
     <string name="et_jump_first">Сначала узел</string>
     <string name="et_public_first">Сначала сервер</string>

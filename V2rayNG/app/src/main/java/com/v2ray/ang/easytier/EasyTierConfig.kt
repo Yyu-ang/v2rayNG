@@ -16,6 +16,7 @@ internal data class EasyTierConfig(
     val peers: List<String> = emptyList(),
     val id: String = "default",
     val relayFallback: Boolean = true,
+    val allowLocalRelay: Boolean = true,
     val publicFirst: Boolean = false,
     val publicNodes: List<String> = emptyList(),
     val subnet: String = "10.99.0.0/24"
@@ -49,7 +50,8 @@ internal data class EasyTierConfig(
         appendLine("need_p2p = true")
         appendLine("latency_first = false")
         appendLine("p2p_only = ${!relayFallback}")
-        appendLine("disable_relay_data = ${!relayFallback}")
+        appendLine("disable_relay_data = ${!allowLocalRelay}")
+        if (!allowLocalRelay) appendLine("relay_network_whitelist = \"\"")
         appendLine("no_tun = false")
     }
 

@@ -18,6 +18,9 @@
     <string name="et_fallback">رله پشتیبان</string>
     <string name="et_fallback_on">اگر اتصال مستقیم برقرار نشد از رله استفاده شود.</string>
     <string name="et_fallback_off">فقط اتصال مستقیم. دستگاه‌های دیگر در دسترس نیستند.</string>
+    <string name="et_local_relay">اجازهٔ انتقال از طریق این دستگاه</string>
+    <string name="et_local_relay_on">دستگاه‌های دیگر می‌توانند ترافیک خود را از این دستگاه عبور دهند.</string>
+    <string name="et_local_relay_off">ترافیک دیگران منتقل نمی‌شود. اتصال‌های این دستگاه تغییری نمی‌کنند.</string>
     <string name="et_priority">اولویت در تعداد پرش برابر</string>
     <string name="et_jump_first">ابتدا گره عادی</string>
     <string name="et_public_first">ابتدا سرور عمومی</string>

@@ -18,6 +18,9 @@
     <string name="et_fallback">Ehtiyat rele</string>
     <string name="et_fallback_on">Birbaşa bağlantı alınmasa, rele işlədilir.</string>
     <string name="et_fallback_off">Yalnız birbaşa bağlantı. Digər cihazlar əlçatmazdır.</string>
+    <string name="et_local_relay">Bu cihaz vasitəsilə ötürməyə icazə ver</string>
+    <string name="et_local_relay_on">Digər cihazlar trafiki bu cihaz vasitəsilə ötürə bilər.</string>
+    <string name="et_local_relay_off">Digər cihazların trafiki ötürülmür. Bu cihazın bağlantılarına təsir etmir.</string>
     <string name="et_priority">Eyni keçid sayında üstünlük</string>
     <string name="et_jump_first">Adi qovşaq</string>
     <string name="et_public_first">Açıq server</string>

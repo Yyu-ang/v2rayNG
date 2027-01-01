@@ -18,6 +18,9 @@
     <string name="et_fallback">Relay fallback</string>
     <string name="et_fallback_on">Try direct first, then relay if needed.</string>
     <string name="et_fallback_off">Direct only. Devices without a direct path are unreachable.</string>
+    <string name="et_local_relay">Allow relaying through this device</string>
+    <string name="et_local_relay_on">Other devices can send traffic through this device.</string>
+    <string name="et_local_relay_off">This device will not relay traffic for others. Its own connections are unaffected.</string>
     <string name="et_priority">Relay priority for equal hop counts</string>
     <string name="et_jump_first">Peer first</string>
     <string name="et_public_first">Public first</string>

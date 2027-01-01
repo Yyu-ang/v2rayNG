@@ -18,6 +18,9 @@
     <string name="et_fallback">বিকল্প রিলে</string>
     <string name="et_fallback_on">সরাসরি সংযোগ ব্যর্থ হলে রিলে ব্যবহার করুন।</string>
     <string name="et_fallback_off">শুধু সরাসরি সংযোগ। অন্য ডিভাইসে পৌঁছানো যাবে না।</string>
+    <string name="et_local_relay">এই ডিভাইস দিয়ে রিলে করার অনুমতি দিন</string>
+    <string name="et_local_relay_on">অন্য ডিভাইস এই ডিভাইস দিয়ে ট্রাফিক পাঠাতে পারে।</string>
+    <string name="et_local_relay_off">অন্য ডিভাইসের ট্রাফিক রিলে করা হবে না। এই ডিভাইসের সংযোগ অপরিবর্তিত থাকবে।</string>
     <string name="et_priority">সমান হপের ক্ষেত্রে অগ্রাধিকার</string>
     <string name="et_jump_first">সাধারণ নোড আগে</string>
     <string name="et_public_first">পাবলিক সার্ভার আগে</string>

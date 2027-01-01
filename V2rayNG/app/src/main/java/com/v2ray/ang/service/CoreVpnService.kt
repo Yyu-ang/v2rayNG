@@ -246,8 +246,7 @@ class CoreVpnService : VpnService(), ServiceControl {
             builder.addRoute("0.0.0.0", 0)
         }
 
-        // A shared TUN must also carry IPv6 for apps that used to bypass the VPN.
-        if (perAppRouting != null || MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
             builder.addAddress(vpnConfig.ipv6Client, 126)
             if (bypassLan) {
                 builder.addRoute("2000::", 3) // Currently only 1/8 of total IPv6 is in use
@@ -255,6 +254,9 @@ class CoreVpnService : VpnService(), ServiceControl {
             } else {
                 builder.addRoute("::", 0)
             }
+        } else if (perAppRouting != null) {
+            // Without an IPv6 address or route Android otherwise blocks IPv6 for every app in the VPN.
+            builder.allowFamily(OsConstants.AF_INET6)
         }
 
         // Configure DNS servers

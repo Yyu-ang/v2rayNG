@@ -18,6 +18,9 @@
     <string name="et_fallback">Retransmissão de reserva</string>
     <string name="et_fallback_on">Retransmitir se a conexão direta falhar.</string>
     <string name="et_fallback_off">Apenas conexão direta. Outros dispositivos ficarão inacessíveis.</string>
+    <string name="et_local_relay">Permitir retransmissão por este dispositivo</string>
+    <string name="et_local_relay_on">Outros dispositivos podem enviar tráfego por este dispositivo.</string>
+    <string name="et_local_relay_off">Sem retransmissão para outros dispositivos. As conexões deste dispositivo não são afetadas.</string>
     <string name="et_priority">Prioridade com o mesmo número de saltos</string>
     <string name="et_jump_first">Nó comum</string>
     <string name="et_public_first">Servidor público</string>

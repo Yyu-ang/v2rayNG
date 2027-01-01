@@ -12,13 +12,35 @@ class EasyTierConfigTest {
         assertTrue(toml.contains("network_secret = \"x\\\"\\n[flags]\""))
         assertTrue(toml.contains("latency_first = false"))
         assertTrue(toml.contains("need_p2p = true"))
-        val directOnly = config.copy(relayFallback = false).toml()
-        for (flag in listOf("p2p_only", "disable_relay_data")) {
-            assertTrue(toml.contains("$flag = false"))
-            assertTrue(directOnly.contains("$flag = true"))
-        }
         assertTrue(toml.contains("dhcp = \"10.99.0.0/24\""))
         assertFalse(toml.contains("socks5"))
+    }
+
+    @Test
+    fun localRelayAndFallbackAreIndependentAndPersisted() {
+        val config = EasyTierConfig(true, "phone", "test", "test", listOf("udp://host:11010"))
+        for (fallback in listOf(false, true)) {
+            for (allow in listOf(false, true)) {
+                val edited = config.copy(relayFallback = fallback, allowLocalRelay = allow)
+                val flags = edited.toml().substringAfter("[flags]\n").lines()
+                assertTrue("p2p_only = ${!fallback}" in flags)
+                assertTrue("disable_relay_data = ${!allow}" in flags)
+                if (allow) assertFalse(flags.any { it.startsWith("relay_network_whitelist") })
+                else assertTrue("relay_network_whitelist = \"\"" in flags)
+                val saved = EasyTierProfiles(true, config.id, listOf(config)).put(edited).encode(null)
+                assertTrue(EasyTierProfiles.decode(saved, null, "").active == edited)
+            }
+        }
+    }
+
+    @Test
+    fun missingLocalRelayDefaultsToAllowedEvenWithFallbackDisabled() {
+        val old = """{"device":"p","network":"test","secret":"test","peers":["udp://host:11010"],"relayFallback":false}"""
+        for (json in listOf(old, """{"activeId":"default","profiles":[$old]}""")) {
+            val active = EasyTierProfiles.decode(json, null, "").active!!
+            assertTrue(active.allowLocalRelay)
+            assertFalse(active.relayFallback)
+        }
     }
 
     @Test

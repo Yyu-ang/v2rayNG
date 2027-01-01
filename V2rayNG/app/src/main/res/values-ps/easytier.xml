@@ -18,6 +18,9 @@
     <string name="et_fallback">بدیله رېلې</string>
     <string name="et_fallback_on">که مستقیمه اړیکه ناکامه شي، رېلې وکاروئ.</string>
     <string name="et_fallback_off">یوازې مستقیمه اړیکه. نور وسایل د لاسرسي وړ نه دي.</string>
+    <string name="et_local_relay">د دې وسیلې له لارې د لېږد اجازه ورکړئ</string>
+    <string name="et_local_relay_on">نورې وسیلې د دې وسیلې له لارې ترافیک لېږلی شي.</string>
+    <string name="et_local_relay_off">د نورو وسیلو ترافیک نه لېږدول کېږي. د دې وسیلې اړیکې نه اغېزمنېږي.</string>
     <string name="et_priority">د مساوي ګامونو لپاره لومړیتوب</string>
     <string name="et_jump_first">لومړی عادي غوټه</string>
     <string name="et_public_first">لومړی عامه سرور</string>

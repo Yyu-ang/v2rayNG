@@ -18,6 +18,9 @@
     <string name="et_fallback">中继兜底</string>
     <string name="et_fallback_on">优先 P2P 直连，直连失败经中继兜底。</string>
     <string name="et_fallback_off">只直连，打不通的设备连不上。</string>
+    <string name="et_local_relay">允许从本机中继</string>
+    <string name="et_local_relay_on">其他设备可通过本机转发流量。</string>
+    <string name="et_local_relay_off">本机不为其他设备转发流量，不影响本机连接。</string>
     <string name="et_priority">中继优先级（跳数相同时）</string>
     <string name="et_jump_first">跳板优先</string>
     <string name="et_public_first">公网中继优先</string>

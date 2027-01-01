@@ -18,6 +18,9 @@
     <string name="et_fallback">Chuyển tiếp dự phòng</string>
     <string name="et_fallback_on">Chuyển tiếp nếu không thể kết nối trực tiếp.</string>
     <string name="et_fallback_off">Chỉ kết nối trực tiếp. Các thiết bị khác sẽ không truy cập được.</string>
+    <string name="et_local_relay">Cho phép chuyển tiếp qua thiết bị này</string>
+    <string name="et_local_relay_on">Các thiết bị khác có thể gửi lưu lượng qua thiết bị này.</string>
+    <string name="et_local_relay_off">Không chuyển tiếp cho thiết bị khác. Kết nối của thiết bị này không bị ảnh hưởng.</string>
     <string name="et_priority">Ưu tiên khi số chặng bằng nhau</string>
     <string name="et_jump_first">Nút thường</string>
     <string name="et_public_first">Máy chủ công cộng</string>

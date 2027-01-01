@@ -78,6 +78,16 @@ internal class SplitTunnel(
         val b = FileDescriptor()
         Os.socketpair(OsConstants.AF_UNIX, OsConstants.SOCK_DGRAM, 0, a, b)
         try {
+            for (fd in arrayOf(a, b)) {
+                for (option in intArrayOf(OsConstants.SO_SNDBUF, OsConstants.SO_RCVBUF)) {
+                    try {
+                        Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, option, 4 * 1024 * 1024)
+                    } catch (e: ErrnoException) {
+                        logEasyTierFailure("socket buffer $option", e)
+                    }
+                }
+            }
+            // Only the pump end is ours. The native cores control their own blocking mode.
             if (Build.VERSION.SDK_INT >= 30) Os.fcntlInt(a, OsConstants.F_SETFL, OsConstants.O_NONBLOCK)
             return ParcelFileDescriptor.dup(a).also(descriptors::add) to
                 ParcelFileDescriptor.dup(b).also(descriptors::add)
@@ -110,7 +120,12 @@ internal class SplitTunnel(
         }
         pump = scope.launch(Dispatchers.IO) {
             val packet = ByteArray(65535)
-            val writable = arrayOf(StructPollfd().apply { events = OsConstants.POLLOUT.toShort() })
+            val single = arrayOf(StructPollfd())
+            fun available(fd: FileDescriptor, event: Int): Boolean {
+                single[0].fd = fd
+                single[0].events = event.toShort()
+                return Os.poll(single, 0) > 0 && single[0].revents.toInt() and event != 0
+            }
             try {
                 while (isActive) {
                     val current = tun()
@@ -123,20 +138,31 @@ internal class SplitTunnel(
                     }
                     for (i in ports.indices) {
                         if (ports[i].revents.toInt() and OsConstants.POLLIN == 0) continue
-                        try {
-                            val count = Os.read(ports[i].fd, packet, 0, packet.size)
-                            if (count <= 0) continue
-                            val target = if (i == 0) route.destination(packet, count) else 0
-                            if ((i == PacketRoute.EASYTIER || target == PacketRoute.EASYTIER) && !ready) continue
-                            if (target != 0 && Build.VERSION.SDK_INT < 30) {
-                                writable[0].fd = ports[target].fd
-                                if (Os.poll(writable, 0) == 0) continue
-                            }
-                            Os.write(ports[target].fd, packet, 0, count)
-                        } catch (e: ErrnoException) {
-                            // A full datagram queue must never block the other path or leak private traffic.
-                            if (e.errno != OsConstants.EAGAIN && e.errno != OsConstants.EINTR) {
-                                logEasyTierFailure("packet on port $i", e)
+                        // Bound each burst so a busy TUN cannot starve either return path.
+                        for (n in 0 until 32) {
+                            if (!isActive || current !== tun()) break
+                            try {
+                                // VpnService supplies a nonblocking TUN. Before API 30 fcntlInt is
+                                // unavailable, so poll the single-reader sockets until minSdk reaches 30.
+                                if (Build.VERSION.SDK_INT < 30 && i != 0 && n > 0 &&
+                                    !available(ports[i].fd, OsConstants.POLLIN)) break
+                                val count = Os.read(ports[i].fd, packet, 0, packet.size)
+                                if (count <= 0) break
+                                val target = if (i == 0) route.destination(packet, count) else 0
+                                if ((i == PacketRoute.EASYTIER || target == PacketRoute.EASYTIER) && !ready) continue
+                                if (Build.VERSION.SDK_INT < 30 && target != 0 &&
+                                    !available(ports[target].fd, OsConstants.POLLOUT)) continue
+                                try {
+                                    Os.write(ports[target].fd, packet, 0, count)
+                                } catch (e: ErrnoException) {
+                                    // Drop only this packet if the destination queue is full.
+                                    if (e.errno != OsConstants.EAGAIN) throw e
+                                }
+                            } catch (e: ErrnoException) {
+                                if (e.errno != OsConstants.EAGAIN && e.errno != OsConstants.EINTR) {
+                                    logEasyTierFailure("packet on port $i", e)
+                                }
+                                break
                             }
                         }
                     }

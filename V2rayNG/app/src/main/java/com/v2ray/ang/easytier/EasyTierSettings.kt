@@ -177,6 +177,10 @@ class EasyTierActivity : HelperBaseComponentActivity() {
                             summary = stringResource(if (active.relayFallback) R.string.et_fallback_on else R.string.et_fallback_off),
                             checked = active.relayFallback, enabled = !saving,
                             onCheckedChange = { save(profiles.put(active.copy(relayFallback = it))) })
+                        SettingsSwitchItem(title = stringResource(R.string.et_local_relay),
+                            summary = stringResource(if (active.allowLocalRelay) R.string.et_local_relay_on else R.string.et_local_relay_off),
+                            checked = active.allowLocalRelay, enabled = !saving,
+                            onCheckedChange = { save(profiles.put(active.copy(allowLocalRelay = it))) })
                         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                             if (active.relayFallback) {
                                 Text(stringResource(R.string.et_priority), style = MaterialTheme.typography.titleSmall)
