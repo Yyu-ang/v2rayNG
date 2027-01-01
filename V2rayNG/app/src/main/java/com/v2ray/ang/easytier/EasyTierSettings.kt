@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,6 +28,7 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -302,4 +304,83 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
             }) { Text(stringResource(R.string.acc_save)) }
         },
         dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.action_cancel)) } })
+}
+
+/**
+ * The two independent switches on the main screen: proxy VPN and EasyTier private network.
+ * Either can run alone; both on means split routing. Toggling one never forces the other.
+ */
+@Composable
+internal fun IndependentSwitchesRow(proxyRunning: Boolean, onToggleProxy: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var profiles by remember { mutableStateOf<EasyTierProfiles?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { if (it.resultCode == android.app.Activity.RESULT_OK) LauncherManager.startEasyTier(context) }
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            profiles = withContext(Dispatchers.IO) {
+                runCatching { EasyTierProfiles.load(context) }.getOrNull()
+            }
+            delay(2000)
+        }
+    }
+    fun toggleNetwork(enabled: Boolean) {
+        val current = profiles ?: return
+        if (busy || current.active == null) return
+        busy = true
+        scope.launch {
+            val next = current.copy(enabled = enabled)
+            val saved = withContext(Dispatchers.IO) {
+                runCatching { next.save(context) }.getOrDefault(false)
+            }
+            if (saved) {
+                profiles = next
+                if (!SettingsManager.isVpnMode() || SettingsManager.isRootMode()) {
+                    if (enabled) Toast.makeText(context, R.string.et_mode, Toast.LENGTH_LONG).show()
+                } else if (enabled) {
+                    LauncherManager.restartServiceOrStart(context) {
+                        val request = VpnService.prepare(context)
+                        if (request == null) LauncherManager.startEasyTier(context) else permission.launch(request)
+                    }
+                } else {
+                    LauncherManager.restartService(context)
+                }
+            }
+            busy = false
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Card(Modifier.weight(1f)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.et_switch_proxy), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall)
+                Switch(checked = proxyRunning, onCheckedChange = { onToggleProxy() })
+            }
+        }
+        Card(Modifier.weight(1f).clickable(enabled = profiles?.active == null) {
+            context.startActivity(Intent(context, EasyTierActivity::class.java))
+        }) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.et_switch_network), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall)
+                Switch(
+                    checked = profiles?.enabled == true,
+                    enabled = !busy && profiles?.active != null,
+                    onCheckedChange = { toggleNetwork(it) }
+                )
+            }
+        }
+    }
 }

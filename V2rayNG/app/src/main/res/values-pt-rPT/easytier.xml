@@ -35,4 +35,6 @@
     <string name="et_local">IP local</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">O proxy por aplicação não afeta o acesso ao EasyTier.</string>
+    <string name="et_switch_proxy">VPN proxy</string>
+    <string name="et_switch_network">Rede privada</string>
 </resources>

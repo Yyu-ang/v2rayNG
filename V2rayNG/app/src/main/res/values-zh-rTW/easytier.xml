@@ -35,4 +35,6 @@
     <string name="et_local">本機 IP</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">專網存取不受分應用代理影響。</string>
+    <string name="et_switch_proxy">代理 VPN</string>
+    <string name="et_switch_network">專網</string>
 </resources>

@@ -35,4 +35,6 @@
     <string name="et_local">স্থানীয় IP</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">অ্যাপভিত্তিক প্রক্সি সেটিংস EasyTier সংযোগে প্রভাব ফেলে না।</string>
+    <string name="et_switch_proxy">প্রক্সি VPN</string>
+    <string name="et_switch_network">ব্যক্তিগত নেটওয়ার্ক</string>
 </resources>

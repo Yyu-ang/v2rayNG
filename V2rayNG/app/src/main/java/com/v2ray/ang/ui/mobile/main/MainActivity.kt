@@ -61,7 +61,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private val requestVpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) startV2Ray()
+            if (it.resultCode == RESULT_OK) startV2Ray() else LauncherManager.setProxyDesired(false)
         }
 
     private val profileEditorLauncher =
@@ -173,7 +173,10 @@ open class MainActivity : HelperBaseComponentActivity() {
         if (mainViewModel.uiState.value.isRunning) {
             LauncherManager.stopService(this)
         } else {
-            requestServiceStart()
+            // If EasyTier alone is running, restart it into dual mode instead of starting
+            // a second service instance that the start lock would reject.
+            LauncherManager.setProxyDesired(true)
+            LauncherManager.restartServiceOrStart(this) { requestServiceStart() }
         }
     }
 

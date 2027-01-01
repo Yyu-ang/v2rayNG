@@ -35,4 +35,6 @@
     <string name="et_local">IP محلی</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">تنظیمات پروکسی هر برنامه روی دسترسی به EasyTier اثری نداره.</string>
+    <string name="et_switch_proxy">VPN پروکسی</string>
+    <string name="et_switch_network">شبکه خصوصی</string>
 </resources>

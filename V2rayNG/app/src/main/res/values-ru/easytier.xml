@@ -35,4 +35,6 @@
     <string name="et_local">Локальный IP</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">Настройки прокси для приложений не влияют на доступ к EasyTier.</string>
+    <string name="et_switch_proxy">Прокси VPN</string>
+    <string name="et_switch_network">Частная сеть</string>
 </resources>

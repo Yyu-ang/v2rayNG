@@ -35,4 +35,6 @@
     <string name="et_local">IP cục bộ</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">Cài đặt proxy theo ứng dụng không ảnh hưởng đến truy cập EasyTier.</string>
+    <string name="et_switch_proxy">VPN proxy</string>
+    <string name="et_switch_network">Mạng riêng</string>
 </resources>

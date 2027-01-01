@@ -21,6 +21,8 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.easytier.EasyTierProfiles
+import com.v2ray.ang.easytier.FlowUidCache
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
@@ -439,6 +441,7 @@ object CoreServiceManager {
      */
     private class XrayProcessFinder(context: Context) : ProcessFinder {
         private val cm: ConnectivityManager? = context.getSystemService(ConnectivityManager::class.java)
+        private val uidCache = FlowUidCache()
 
         override fun findProcessByConnection(network: String, srcIP: String, srcPort: Long, destIP: String, destPort: Long): Long {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return -1L
@@ -454,18 +457,28 @@ object CoreServiceManager {
                 return -1L
             }
 
-            return try {
-                val uid = cm.getConnectionOwnerUid(
-                    proto,
-                    InetSocketAddress(srcIP, srcPort.toInt()),
-                    InetSocketAddress(destIP, destPort.toInt())
-                )
-                val perApp = (getService() as? CoreVpnService)?.perAppRouting
-                perApp?.process(uid, destPort.toInt()) ?: uid.toLong()
+            val key = "$network|$srcIP|$srcPort|$destIP|$destPort"
+            fun lookup(): Int = cm.getConnectionOwnerUid(
+                proto,
+                InetSocketAddress(srcIP, srcPort.toInt()),
+                InetSocketAddress(destIP, destPort.toInt())
+            )
+            val uid = try {
+                var found = lookup()
+                if (found < 0) {
+                    // A just-created socket can be missing from the owner table for a moment.
+                    Thread.sleep(15)
+                    found = lookup()
+                }
+                found
             } catch (e: Exception) {
                 LogUtil.w(AppConfig.TAG, "VPN ProcessFinder: UID lookup failed", e)
-                -1L
+                -1
             }
+            val now = android.os.SystemClock.elapsedRealtime()
+            val owner = if (uid >= 0) uid.also { uidCache.put(key, it, now) } else uidCache.get(key, now) ?: -1
+            val perApp = (getService() as? CoreVpnService)?.perAppRouting
+            return perApp?.process(owner, destPort.toInt()) ?: owner.toLong()
         }
     }
 
@@ -501,7 +514,28 @@ object CoreServiceManager {
 
                 AppConfig.MSG_STATE_STOP -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Stop service")
-                    serviceControl.stopService()
+                    val service = serviceControl.getService()
+                    val easyTierOn = (service as? CoreVpnService)?.let {
+                        runCatching { EasyTierProfiles.load(it).enabled }.getOrDefault(false)
+                    } == true
+                    when {
+                        // Proxy off, EasyTier on: drop to EasyTier alone instead of stopping both.
+                        easyTierOn && (service as? CoreVpnService)?.easyTierOnly != true -> {
+                            val pendingResult = goAsync()
+                            CoroutineScope(Dispatchers.Default).launch {
+                                try {
+                                    serviceControl.stopService()
+                                    delay(500L)
+                                    LauncherManager.startEasyTier(service)
+                                } finally {
+                                    pendingResult.finish()
+                                }
+                            }
+                        }
+                        // Already EasyTier alone: a proxy stop must not take the network down.
+                        easyTierOn -> Unit
+                        else -> serviceControl.stopService()
+                    }
                 }
 
                 AppConfig.MSG_STATE_RESTART -> {
@@ -510,14 +544,19 @@ object CoreServiceManager {
                     // daemon before stopping it instead of relying on possibly stale UI state.
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
-                    val standalone = (serviceControl as? CoreVpnService)?.easyTierOnly == true
+                    val service = serviceControl.getService()
+                    val proxyOn = LauncherManager.isProxyDesired()
+                    val easyTierOn = runCatching { EasyTierProfiles.load(service).enabled }.getOrDefault(false)
                     val pendingResult = goAsync()
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             serviceControl.stopService()
                             delay(500L)
-                            if (standalone) LauncherManager.startEasyTier(serviceControl.getService())
-                            else LauncherManager.startService(serviceControl.getService())
+                            when {
+                                proxyOn -> LauncherManager.startService(service)
+                                easyTierOn -> LauncherManager.startEasyTier(service)
+                                else -> Unit
+                            }
                         } finally {
                             pendingResult.finish()
                         }

@@ -35,4 +35,6 @@
     <string name="et_local">عنوان IP المحلي</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">لا تؤثر إعدادات الوكيل لكل تطبيق على الوصول إلى EasyTier.</string>
+    <string name="et_switch_proxy">VPN البروكسي</string>
+    <string name="et_switch_network">الشبكة الخاصة</string>
 </resources>

@@ -12,8 +12,11 @@ internal class PerAppRouting(selected: Set<Int>, private val bypass: Boolean) {
         if (uid < 0) return UNKNOWN
         // Android uses a 100000 UID range per user. Preserve the full UID for user rules.
         val appId = uid % PER_USER_RANGE
-        // Shared DNS has no reliable app owner. Let dns-out or the normal routing rules handle it.
-        if (port == 53 || (port == 853 && appId < 10000)) return uid.toLong()
+        // DNS from an app follows that app's selection: an unselected app resolves directly, so its
+        // CDN answers come from the local network instead of the proxy exit, and a broken proxy UDP
+        // path cannot take its name resolution down. Only a system-owned resolver (appId < 10000,
+        // e.g. Private DNS) has no app owner and keeps the normal routing rules.
+        if ((port == 53 || port == 853) && appId < 10000) return uid.toLong()
         return if ((appId in selectedAppIds) == bypass) DIRECT else uid.toLong()
     }
 
@@ -55,5 +58,33 @@ internal class PerAppRouting(selected: Set<Int>, private val bypass: Boolean) {
         // AndroidLibXrayLite exposes the finder result as a decimal process name.
         const val DIRECT = -2L
         const val UNKNOWN = -1L
+    }
+}
+
+/**
+ * Short-lived five-tuple to UID memory for flows whose owner lookup fails. A short UDP socket can
+ * close before Xray dispatches its first packet; without this the flow is unknown and follows the
+ * proxy rules even when its app is unselected. Entries expire quickly and are only consulted after
+ * a failed lookup, so a reused port is misattributed only if the same tuple recurs within the TTL
+ * and its lookup also fails.
+ */
+internal class FlowUidCache(private val ttlMs: Long = 30_000, private val maxEntries: Int = 512) {
+    private val entries = LinkedHashMap<String, Pair<Int, Long>>()
+
+    @Synchronized
+    fun put(key: String, uid: Int, nowMs: Long) {
+        if (uid < 0) return
+        entries[key] = uid to nowMs
+        while (entries.size > maxEntries) entries.remove(entries.keys.first())
+    }
+
+    @Synchronized
+    fun get(key: String, nowMs: Long): Int? {
+        val (uid, at) = entries[key] ?: return null
+        if (nowMs - at > ttlMs) {
+            entries.remove(key)
+            return null
+        }
+        return uid
     }
 }

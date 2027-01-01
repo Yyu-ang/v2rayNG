@@ -22,12 +22,15 @@ import com.v2ray.ang.util.Utils
 object LauncherManager {
     internal const val EASYTIER_ONLY = "${AppConfig.ANG_PACKAGE}.action.easytier.only"
 
+    /** The proxy VPN and the EasyTier network are independent switches. */
+    fun setProxyDesired(enabled: Boolean) = MmkvManager.encodeSettings(AppConfig.PREF_PROXY_ENABLED, enabled)
+
+    fun isProxyDesired(): Boolean = MmkvManager.decodeSettingsBool(AppConfig.PREF_PROXY_ENABLED)
+
+    /** Starts EasyTier alone: only its subnet enters the TUN, everything else stays direct. */
     internal fun startEasyTier(context: Context) {
         if (!SettingsManager.isVpnMode() || SettingsManager.isRootMode()) return
-        if (!MmkvManager.getSelectServer().isNullOrEmpty()) {
-            startServiceFromToggle(context)
-            return
-        }
+        setProxyDesired(false)
         try {
             ContextCompat.startForegroundService(context, Intent(context, CoreVpnService::class.java).setAction(EASYTIER_ONLY))
         } catch (error: RuntimeException) {
@@ -37,6 +40,7 @@ object LauncherManager {
     }
 
     fun startServiceFromToggle(context: Context): Boolean {
+        setProxyDesired(true)
         if (MmkvManager.getSelectServer().isNullOrEmpty()) {
             context.toast(R.string.app_tile_first_use)
             return false
@@ -52,6 +56,7 @@ object LauncherManager {
     }
 
     fun startService(context: Context, guid: String? = null) {
+        setProxyDesired(true)
         LogUtil.i(AppConfig.TAG, "LauncherManager: startService from ${context::class.java.simpleName}")
 
         if (guid != null) {
@@ -66,8 +71,9 @@ object LauncherManager {
         }
     }
 
+    /** Stops the proxy only; a running EasyTier network stays up on its own. */
     fun stopService(context: Context) {
-        //context.toast(R.string.toast_services_stop)
+        setProxyDesired(false)
         MessageHelper.sendMsg2Service(context, AppConfig.MSG_STATE_STOP, "")
     }
 

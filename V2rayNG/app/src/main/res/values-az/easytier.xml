@@ -35,4 +35,6 @@
     <string name="et_local">Yerli IP</string>
     <string name="et_subnet">IPv4 (CIDR)</string>
     <string name="et_per_app">Tətbiq üzrə proksi ayarları EasyTier girişinə təsir etmir.</string>
+    <string name="et_switch_proxy">Proksi VPN</string>
+    <string name="et_switch_network">Şəxsi şəbəkə</string>
 </resources>

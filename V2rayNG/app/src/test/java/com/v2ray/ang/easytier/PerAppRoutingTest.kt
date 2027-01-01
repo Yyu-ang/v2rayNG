@@ -2,6 +2,7 @@ package com.v2ray.ang.easytier
 
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class PerAppRoutingTest {
@@ -22,16 +23,35 @@ class PerAppRoutingTest {
     }
 
     @Test
-    fun dnsAndUnknownOwnersUseNormalRouting() {
-        for (policy in listOf(normal, PerAppRouting(setOf(10001), true))) {
+    fun dnsFollowsSelectionAndSystemResolverUsesNormalRouting() {
+        val bypass = PerAppRouting(setOf(10001), true)
+        for (policy in listOf(normal, bypass)) {
             for (port in listOf(53, 853)) {
+                // System-owned resolver has no app owner: normal routing decides.
                 assertEquals(1051L, policy.process(1051, port))
-                assertEquals(101051L, policy.process(101051, port))
                 assertEquals(-1L, policy.process(-1, port))
             }
-            assertEquals(10001L, policy.process(10001, 53))
-            assertEquals(10002L, policy.process(10002, 53))
         }
+        // App-owned DNS follows the app: unselected resolves direct, selected via proxy rules.
+        assertEquals(10001L, normal.process(10001, 53))
+        assertEquals(-2L, normal.process(10002, 53))
+        assertEquals(-2L, normal.process(110002, 53))
+        assertEquals(-2L, bypass.process(10001, 53))
+        assertEquals(10002L, bypass.process(10002, 53))
+        assertEquals(-2L, normal.process(10002, 853))
+    }
+
+    @Test
+    fun flowUidCacheExpiresAndEvicts() {
+        val cache = FlowUidCache(ttlMs = 1000, maxEntries = 2)
+        cache.put("a", 10001, 0)
+        cache.put("b", -1, 0)
+        assertEquals(10001, cache.get("a", 999))
+        assertNull(cache.get("b", 0))
+        assertNull(cache.get("a", 1001))
+        cache.put("x", 1, 0); cache.put("y", 2, 0); cache.put("z", 3, 0)
+        assertNull(cache.get("x", 0))
+        assertEquals(3, cache.get("z", 0))
     }
 
     @Test
