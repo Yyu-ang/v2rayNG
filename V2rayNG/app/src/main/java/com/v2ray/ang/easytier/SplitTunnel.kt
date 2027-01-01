@@ -78,12 +78,14 @@ internal class SplitTunnel(
         val b = FileDescriptor()
         Os.socketpair(OsConstants.AF_UNIX, OsConstants.SOCK_DGRAM, 0, a, b)
         try {
-            for (fd in arrayOf(a, b)) {
-                for (option in intArrayOf(OsConstants.SO_SNDBUF, OsConstants.SO_RCVBUF)) {
-                    try {
-                        Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, option, 4 * 1024 * 1024)
-                    } catch (e: ErrnoException) {
-                        logEasyTierFailure("socket buffer $option", e)
+            if (Build.VERSION.SDK_INT >= 26) {
+                for (fd in arrayOf(a, b)) {
+                    for (option in intArrayOf(OsConstants.SO_SNDBUF, OsConstants.SO_RCVBUF)) {
+                        try {
+                            Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, option, 4 * 1024 * 1024)
+                        } catch (e: ErrnoException) {
+                            logEasyTierFailure("socket buffer $option", e)
+                        }
                     }
                 }
             }
