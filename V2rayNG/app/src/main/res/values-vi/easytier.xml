@@ -37,4 +37,17 @@
     <string name="et_per_app">Cài đặt proxy theo ứng dụng không ảnh hưởng đến truy cập EasyTier.</string>
     <string name="et_switch_proxy">VPN proxy</string>
     <string name="et_switch_network">Mạng riêng</string>
+    <string name="et_fixed_ip">IP cố định</string>
+    <string name="et_ip_mode_fixed">Cố định</string>
+    <string name="et_ip_mode_auto">Tự động (DHCP)</string>
+    <string name="et_ip_fixed_desc">Thiết bị này luôn dùng địa chỉ này trong mạng. Để trống để tự động cấp một địa chỉ.</string>
+    <string name="et_ip_auto_desc">Được cấp tự động mỗi lần kết nối; địa chỉ có thể thay đổi.</string>
+    <string name="et_ip_invalid_format">Nhập địa chỉ IPv4 hợp lệ, ví dụ 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">Dùng địa chỉ máy trong %1$s, không phải địa chỉ mạng hay quảng bá.</string>
+    <string name="et_ip_conflict">Xung đột IP: %1$s cũng được %2$s sử dụng. Lưu lượng có thể đến sai thiết bị.</string>
+    <string name="et_ip_change_free">Chuyển sang IP trống</string>
+    <string name="et_ip_none_free">Không còn IP trống trong mạng con này.</string>
+    <string name="et_ip_current_fixed">IP cố định: %1$s</string>
+    <string name="et_ip_current_auto">Cấp IP: tự động (DHCP)</string>
+    <string name="et_ip_unassigned">IP cố định: cấp khi kết nối lần đầu</string>
 </resources>

@@ -37,4 +37,17 @@
     <string name="et_per_app">专网访问不受分应用代理影响。</string>
     <string name="et_switch_proxy">代理 VPN</string>
     <string name="et_switch_network">专网</string>
+    <string name="et_fixed_ip">固定 IP</string>
+    <string name="et_ip_mode_fixed">固定</string>
+    <string name="et_ip_mode_auto">自动分配（DHCP）</string>
+    <string name="et_ip_fixed_desc">本机在此专网固定使用该地址。留空则自动分配一个。</string>
+    <string name="et_ip_auto_desc">每次连接自动分配，地址可能变化。</string>
+    <string name="et_ip_invalid_format">请输入有效的 IPv4 地址，例如 10.99.0.123。</string>
+    <string name="et_ip_out_of_subnet">请使用 %1$s 网段内的主机地址，不能是网络地址或广播地址。</string>
+    <string name="et_ip_conflict">IP 冲突：%1$s 同时被 %2$s 使用，访问该地址可能连到错误的设备。</string>
+    <string name="et_ip_change_free">换一个空闲 IP</string>
+    <string name="et_ip_none_free">此网段内没有空闲 IP。</string>
+    <string name="et_ip_current_fixed">固定 IP：%1$s</string>
+    <string name="et_ip_current_auto">IP 分配：自动分配（DHCP）</string>
+    <string name="et_ip_unassigned">固定 IP：首次连接时分配</string>
 </resources>

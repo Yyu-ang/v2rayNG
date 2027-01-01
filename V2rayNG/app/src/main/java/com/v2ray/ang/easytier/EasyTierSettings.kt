@@ -169,6 +169,36 @@ class EasyTierActivity : HelperBaseComponentActivity() {
                             checked = profiles.enabled, enabled = !saving && active != null,
                             onCheckedChange = { save(profiles.copy(enabled = it), it) })
                         if (active != null) Text("${active.network} · ${active.device}", Modifier.padding(horizontal = 16.dp))
+                        if (active != null) Text(
+                            when {
+                                active.autoIp -> stringResource(R.string.et_ip_current_auto)
+                                active.fixedIp.isNotEmpty() -> stringResource(R.string.et_ip_current_fixed, active.fixedIp)
+                                else -> stringResource(R.string.et_ip_unassigned)
+                            },
+                            Modifier.padding(horizontal = 16.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (active != null && live?.conflict != null) {
+                            Text(
+                                stringResource(R.string.et_ip_conflict, live.ip.orEmpty(), live.conflict.orEmpty()),
+                                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(
+                                onClick = {
+                                    val taken = (devices.mapNotNull { it.ip } +
+                                        profiles.profiles.map { it.fixedIp } + listOfNotNull(live.ip)).toSet()
+                                    val free = runCatching {
+                                        EasyTierIp.generate(active.subnet, taken)
+                                    }.getOrNull()
+                                    if (free == null) notify(R.string.et_ip_none_free)
+                                    else save(profiles.put(active.copy(autoIp = false, fixedIp = free)))
+                                },
+                                enabled = !saving,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            ) { Text(stringResource(R.string.et_ip_change_free)) }
+                        }
                         if (profiles.enabled) TextButton(onClick = { applyVpn(true) }, enabled = !saving,
                             modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.et_apply)) }
                     }
@@ -261,7 +291,14 @@ class EasyTierActivity : HelperBaseComponentActivity() {
                 }
             }
             editing?.let { profile ->
-                ProfileEditor(profile, saving, { editing = null }) { save(profiles.put(it)) }
+                val taken = (devices.mapNotNull { it.ip } +
+                    profiles.profiles.filter { it.id != profile.id }.map { it.fixedIp }).toSet()
+                ProfileEditor(
+                    profile, saving,
+                    liveIp = live?.takeIf { profile.id == profiles.activeId }?.ip,
+                    taken = taken,
+                    dismiss = { editing = null }
+                ) { save(profiles.put(it)) }
             }
             deleting?.let { profile ->
                 AlertDialog(onDismissRequest = { deleting = null }, title = { Text(profile.network) },
@@ -274,13 +311,33 @@ class EasyTierActivity : HelperBaseComponentActivity() {
 }
 
 @Composable
-private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () -> Unit, save: (EasyTierConfig) -> Unit) {
+private fun ProfileEditor(
+    profile: EasyTierConfig,
+    saving: Boolean,
+    liveIp: String?,
+    taken: Set<String>,
+    dismiss: () -> Unit,
+    save: (EasyTierConfig) -> Unit
+) {
     val device = remember { TextFieldState(profile.device) }
     val network = remember { TextFieldState(profile.network) }
     val secret = remember { TextFieldState(profile.secret) }
     val peers = remember { TextFieldState(profile.peers.joinToString("\n")) }
     val subnet = remember { TextFieldState(profile.subnet) }
     val servers = remember { TextFieldState(profile.publicNodes.joinToString("\n")) }
+    var autoIp by remember { mutableStateOf(profile.autoIp) }
+    val fixedIp = remember {
+        val last = EasyTierProfiles.lastIp(profile.id)?.takeIf { EasyTierIp.isHost(it, profile.subnet) }
+        TextFieldState(
+            profile.fixedIp.ifEmpty {
+                liveIp?.takeIf { EasyTierIp.isHost(it, profile.subnet) } ?: last
+                ?: runCatching {
+                    EasyTierIp.generate(profile.subnet, taken)
+                }.getOrDefault("")
+            }
+        )
+    }
+    var ipError by remember { mutableStateOf<Int?>(null) }
     var invalid by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(if (profile.network.isEmpty()) R.string.et_add else R.string.et_edit)) },
         text = {
@@ -289,6 +346,39 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
                 OutlinedSecureTextField(secret, label = { Text(stringResource(R.string.et_secret)) }, textObfuscationMode = TextObfuscationMode.Hidden)
                 OutlinedTextField(device, label = { Text(stringResource(R.string.et_device)) }, lineLimits = TextFieldLineLimits.SingleLine)
                 OutlinedTextField(subnet, label = { Text(stringResource(R.string.et_subnet)) }, lineLimits = TextFieldLineLimits.SingleLine)
+                Text(stringResource(R.string.et_fixed_ip), style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.fillMaxWidth()) {
+                    listOf(false, true).forEach { auto ->
+                        val selected = autoIp == auto
+                        Row(Modifier.weight(1f).selectable(selected, enabled = !saving, role = Role.RadioButton,
+                            onClick = { autoIp = auto; ipError = null })
+                            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RadioButton(selected, null)
+                            Text(stringResource(if (auto) R.string.et_ip_mode_auto else R.string.et_ip_mode_fixed),
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                if (autoIp) {
+                    Text(stringResource(R.string.et_ip_auto_desc), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    OutlinedTextField(
+                        fixedIp,
+                        label = { Text(stringResource(R.string.et_fixed_ip)) },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        isError = ipError != null,
+                        supportingText = {
+                            Text(
+                                ipError?.let {
+                                    if (it == R.string.et_ip_out_of_subnet) {
+                                        stringResource(it, subnet.text.toString().trim())
+                                    } else stringResource(it)
+                                } ?: stringResource(R.string.et_ip_fixed_desc)
+                            )
+                        }
+                    )
+                }
                 OutlinedTextField(peers, label = { Text(stringResource(R.string.et_peers)) })
                 OutlinedTextField(servers, label = { Text(stringResource(R.string.et_servers)) })
                 if (invalid) Text(stringResource(R.string.et_invalid), color = MaterialTheme.colorScheme.error)
@@ -296,8 +386,29 @@ private fun ProfileEditor(profile: EasyTierConfig, saving: Boolean, dismiss: () 
         },
         confirmButton = {
             TextButton(enabled = !saving, onClick = {
+                val subnetText = subnet.text.toString().trim()
+                val ipText = fixedIp.text.toString().trim()
+                ipError = when {
+                    autoIp || ipText.isEmpty() -> null
+                    EasyTierIp.parse(ipText) == null -> R.string.et_ip_invalid_format
+                    !EasyTierIp.isHost(ipText, subnetText) -> R.string.et_ip_out_of_subnet
+                    else -> null
+                }
+                if (ipError != null) {
+                    invalid = false
+                    return@TextButton
+                }
+                val lease = when {
+                    !autoIp && ipText.isNotEmpty() -> ipText
+                    !autoIp -> runCatching {
+                        EasyTierIp.generate(subnetText, taken)
+                    }.getOrDefault("")
+                    // Keep the stored lease for switching back, unless the subnet moved.
+                    EasyTierIp.isHost(profile.fixedIp, subnetText) -> profile.fixedIp
+                    else -> ""
+                }
                 val config = profile.copy(network = network.text.toString().trim(), secret = secret.text.toString(),
-                    subnet = subnet.text.toString().trim(),
+                    subnet = subnetText, autoIp = autoIp, fixedIp = lease,
                     publicNodes = servers.text.lines().map(String::trim).filter(String::isNotEmpty),
                     device = device.text.toString().trim(), peers = peers.text.toString().split(Regex("[,\\s]+")).filter(String::isNotEmpty))
                 if (config.valid()) save(config) else invalid = true

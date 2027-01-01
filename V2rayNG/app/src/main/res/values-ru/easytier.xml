@@ -37,4 +37,17 @@
     <string name="et_per_app">Настройки прокси для приложений не влияют на доступ к EasyTier.</string>
     <string name="et_switch_proxy">Прокси VPN</string>
     <string name="et_switch_network">Частная сеть</string>
+    <string name="et_fixed_ip">Фиксированный IP</string>
+    <string name="et_ip_mode_fixed">Фиксированный</string>
+    <string name="et_ip_mode_auto">Автоматически (DHCP)</string>
+    <string name="et_ip_fixed_desc">Это устройство всегда использует этот адрес в сети. Оставьте пустым для автоматического назначения.</string>
+    <string name="et_ip_auto_desc">Назначается автоматически при каждом подключении; адрес может меняться.</string>
+    <string name="et_ip_invalid_format">Введите корректный IPv4-адрес, например 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">Используйте адрес узла внутри %1$s, а не адрес сети или широковещательный.</string>
+    <string name="et_ip_conflict">Конфликт IP: %1$s также используется устройством %2$s. Трафик может попасть не на то устройство.</string>
+    <string name="et_ip_change_free">Перейти на свободный IP</string>
+    <string name="et_ip_none_free">В этой подсети нет свободных IP-адресов.</string>
+    <string name="et_ip_current_fixed">Фиксированный IP: %1$s</string>
+    <string name="et_ip_current_auto">Назначение IP: автоматически (DHCP)</string>
+    <string name="et_ip_unassigned">Фиксированный IP: назначается при первом подключении</string>
 </resources>

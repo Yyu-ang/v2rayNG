@@ -37,4 +37,17 @@
     <string name="et_per_app">অ্যাপভিত্তিক প্রক্সি সেটিংস EasyTier সংযোগে প্রভাব ফেলে না।</string>
     <string name="et_switch_proxy">প্রক্সি VPN</string>
     <string name="et_switch_network">ব্যক্তিগত নেটওয়ার্ক</string>
+    <string name="et_fixed_ip">স্থির IP</string>
+    <string name="et_ip_mode_fixed">স্থির</string>
+    <string name="et_ip_mode_auto">স্বয়ংক্রিয় (DHCP)</string>
+    <string name="et_ip_fixed_desc">এই ডিভাইসটি এই নেটওয়ার্কে সবসময় এই ঠিকানা ব্যবহার করে। স্বয়ংক্রিয়ভাবে বরাদ্দ করতে খালি রাখুন।</string>
+    <string name="et_ip_auto_desc">প্রতিবার সংযোগে স্বয়ংক্রিয়ভাবে বরাদ্দ হয়; ঠিকানা বদলাতে পারে।</string>
+    <string name="et_ip_invalid_format">একটি বৈধ IPv4 ঠিকানা দিন, যেমন 10.99.0.123।</string>
+    <string name="et_ip_out_of_subnet">%1$s-এর ভিতরে হোস্ট ঠিকানা ব্যবহার করুন, নেটওয়ার্ক বা ব্রডকাস্ট ঠিকানা নয়।</string>
+    <string name="et_ip_conflict">IP দ্বন্দ্ব: %1$s %2$s-ও ব্যবহার করছে। ট্র্যাফিক ভুল ডিভাইসে যেতে পারে।</string>
+    <string name="et_ip_change_free">খালি IP-তে বদলান</string>
+    <string name="et_ip_none_free">এই সাবনেটে কোনো খালি IP নেই।</string>
+    <string name="et_ip_current_fixed">স্থির IP: %1$s</string>
+    <string name="et_ip_current_auto">IP বরাদ্দ: স্বয়ংক্রিয় (DHCP)</string>
+    <string name="et_ip_unassigned">স্থির IP: প্রথম সংযোগে বরাদ্দ হয়</string>
 </resources>

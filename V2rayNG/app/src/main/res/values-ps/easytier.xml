@@ -37,4 +37,17 @@
     <string name="et_per_app">د هر اپ پراکسي امستنې EasyTier ته پر لاسرسي اغېز نه کوي.</string>
     <string name="et_switch_proxy">پراکسي VPN</string>
     <string name="et_switch_network">شخصي شبکه</string>
+    <string name="et_fixed_ip">ثابت IP</string>
+    <string name="et_ip_mode_fixed">ثابت</string>
+    <string name="et_ip_mode_auto">اتوماتیک (DHCP)</string>
+    <string name="et_ip_fixed_desc">دا وسیله تل په دې شبکه کې همدا پته کاروي. د اتوماتیک ټاکلو لپاره یې خالي پرېږدئ.</string>
+    <string name="et_ip_auto_desc">په هر وصل کې اتوماتیک ټاکل کېږي؛ پته بدلېدلی شي.</string>
+    <string name="et_ip_invalid_format">سمه IPv4 پته دننه کړئ، لکه 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">د %1$s دننه د کوربه پته وکاروئ، نه د شبکې یا خپرولو پته.</string>
+    <string name="et_ip_conflict">د IP شخړه: %1$s د %2$s لخوا هم کارول کېږي. ترافیک ممکن غلطې وسیلې ته ورسېږي.</string>
+    <string name="et_ip_change_free">ازاد IP ته بدل کړئ</string>
+    <string name="et_ip_none_free">په دې فرعي شبکه کې ازاد IP نشته.</string>
+    <string name="et_ip_current_fixed">ثابت IP: %1$s</string>
+    <string name="et_ip_current_auto">د IP ټاکنه: اتوماتیک (DHCP)</string>
+    <string name="et_ip_unassigned">ثابت IP: په لومړي وصل کې ټاکل کېږي</string>
 </resources>

@@ -45,6 +45,10 @@ class EasyTierManagementTest {
         assertFalse(EasyTierStatus.parse(json.replace("\"stats\"", "\"is_closed\":true,\"stats\""), "id").connected)
         assertFalse(EasyTierStatus.parse(json.replace("174260231", "1"), "id").connected)
         assertFalse(EasyTierStatus.parse(null, "id").connected)
+        assertEquals(null, status.conflict)
+        val clash = EasyTierStatus.parse(json.replace("174260228", "174260231"), "id")
+        assertEquals("10.99.0.7", clash.ip)
+        assertEquals("host", clash.conflict)
         val other = preset.copy(subnet = "10.100.0.0/16")
         assertNull(EasyTierStatus.parse(json, "id", other).ip)
         val moved = json.replace("174260231", "174325767").replace("174260228", "174325764")
@@ -83,5 +87,18 @@ class EasyTierManagementTest {
         assertEquals(listOf(2), last)
         val off = EasyTierStatus.parse(json, "id", config.copy(relayFallback = false)) { _, _ -> error("disabled") }
         assertFalse(off.relayFallback)
+    }
+
+    @Test
+    fun presetLeaseIsNeverInherited() {
+        // Even if a packaged preset somehow carried a fixed IP, two phones installing
+        // the same private build must not end up claiming the same address.
+        val packaged = preset.copy(fixedIp = "10.99.0.9", autoIp = true)
+        val fresh = EasyTierProfiles.decode(null, packaged, "model")
+        assertEquals("", fresh.active!!.fixedIp)
+        assertFalse(fresh.active!!.autoIp)
+        val assigned = fresh.withActiveAssigned(null, kotlin.random.Random(5))
+        assertTrue(assigned.active!!.fixedIp.substringAfterLast('.').toInt() in 100..250)
+        assertFalse(assigned.encode(packaged).contains(preset.secret))
     }
 }

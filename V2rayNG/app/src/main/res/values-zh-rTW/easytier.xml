@@ -37,4 +37,17 @@
     <string name="et_per_app">專網存取不受分應用代理影響。</string>
     <string name="et_switch_proxy">代理 VPN</string>
     <string name="et_switch_network">專網</string>
+    <string name="et_fixed_ip">固定 IP</string>
+    <string name="et_ip_mode_fixed">固定</string>
+    <string name="et_ip_mode_auto">自動分配（DHCP）</string>
+    <string name="et_ip_fixed_desc">本機在此專網固定使用該位址。留空則自動分配一個。</string>
+    <string name="et_ip_auto_desc">每次連線自動分配，位址可能變化。</string>
+    <string name="et_ip_invalid_format">請輸入有效的 IPv4 位址，例如 10.99.0.123。</string>
+    <string name="et_ip_out_of_subnet">請使用 %1$s 網段內的主機位址，不能是網路位址或廣播位址。</string>
+    <string name="et_ip_conflict">IP 衝突：%1$s 同時被 %2$s 使用，存取該位址可能連到錯誤的裝置。</string>
+    <string name="et_ip_change_free">換一個空閒 IP</string>
+    <string name="et_ip_none_free">此網段內沒有空閒 IP。</string>
+    <string name="et_ip_current_fixed">固定 IP：%1$s</string>
+    <string name="et_ip_current_auto">IP 分配：自動分配（DHCP）</string>
+    <string name="et_ip_unassigned">固定 IP：首次連線時分配</string>
 </resources>

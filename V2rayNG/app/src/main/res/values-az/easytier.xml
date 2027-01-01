@@ -37,4 +37,17 @@
     <string name="et_per_app">Tətbiq üzrə proksi ayarları EasyTier girişinə təsir etmir.</string>
     <string name="et_switch_proxy">Proksi VPN</string>
     <string name="et_switch_network">Şəxsi şəbəkə</string>
+    <string name="et_fixed_ip">Sabit IP</string>
+    <string name="et_ip_mode_fixed">Sabit</string>
+    <string name="et_ip_mode_auto">Avtomatik (DHCP)</string>
+    <string name="et_ip_fixed_desc">Bu cihaz bu şəbəkədə həmişə bu ünvandan istifadə edir. Avtomatik təyin üçün boş saxlayın.</string>
+    <string name="et_ip_auto_desc">Hər qoşulmada avtomatik təyin olunur; ünvan dəyişə bilər.</string>
+    <string name="et_ip_invalid_format">Düzgün IPv4 ünvanı daxil edin, məsələn 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">%1$s daxilində host ünvanı istifadə edin, şəbəkə və ya yayım ünvanını yox.</string>
+    <string name="et_ip_conflict">IP münaqişəsi: %1$s həm də %2$s tərəfindən istifadə olunur. Trafik yanlış cihaza gedə bilər.</string>
+    <string name="et_ip_change_free">Boş IP-yə keç</string>
+    <string name="et_ip_none_free">Bu alt şəbəkədə boş IP yoxdur.</string>
+    <string name="et_ip_current_fixed">Sabit IP: %1$s</string>
+    <string name="et_ip_current_auto">IP təyini: avtomatik (DHCP)</string>
+    <string name="et_ip_unassigned">Sabit IP: ilk qoşulmada təyin olunur</string>
 </resources>

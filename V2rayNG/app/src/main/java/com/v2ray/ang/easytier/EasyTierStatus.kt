@@ -19,7 +19,9 @@ internal data class EasyTierStatus(
     val nat: String = "—",
     val diagnostics: List<String> = emptyList(),
     val failure: String? = null,
-    val relayFallback: Boolean = true
+    val relayFallback: Boolean = true,
+    /** Hostname of another device claiming the same IP, if any. */
+    val conflict: String? = null
 ) {
     val ip get() = ipv4(address)?.hostAddress
     val directCount get() = devices.count { it.direct }
@@ -104,11 +106,13 @@ internal data class EasyTierStatus(
             val types = listOf("—", "OpenInternet", "NoPAT", "FullCone", "Restricted", "PortRestricted",
                 "Symmetric", "SymUdpFirewall", "SymmetricEasyInc", "SymmetricEasyDec")
             val nat = local.obj("stun_info")?.text("udp_nat_type").orEmpty()
+            val localIp = if (subnet.isHost(address)) ipv4(address)?.hostAddress else null
+            val conflict = localIp?.let { ip -> devices.firstOrNull { it.ip == ip }?.name }
             return EasyTierStatus(id, if (subnet.isHost(address)) address else 0, devices,
                 types.getOrNull(nat.toIntOrNull() ?: -1) ?: types.firstOrNull { it.equals(nat, true) } ?: "—",
                 info.getAsJsonArray("events")?.toList().orEmpty().mapNotNull {
                     if (it.isJsonPrimitive) diagnostic(it.asString) else null
-                }.distinct().take(6), relayFallback = config.relayFallback)
+                }.distinct().take(6), relayFallback = config.relayFallback, conflict = conflict)
         }
     }
 }

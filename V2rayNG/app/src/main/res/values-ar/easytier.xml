@@ -37,4 +37,17 @@
     <string name="et_per_app">لا تؤثر إعدادات الوكيل لكل تطبيق على الوصول إلى EasyTier.</string>
     <string name="et_switch_proxy">VPN البروكسي</string>
     <string name="et_switch_network">الشبكة الخاصة</string>
+    <string name="et_fixed_ip">IP ثابت</string>
+    <string name="et_ip_mode_fixed">ثابت</string>
+    <string name="et_ip_mode_auto">تلقائي (DHCP)</string>
+    <string name="et_ip_fixed_desc">يستخدم هذا الجهاز هذا العنوان دائمًا في هذه الشبكة. اتركه فارغًا لتعيين واحد تلقائيًا.</string>
+    <string name="et_ip_auto_desc">يُعيَّن تلقائيًا عند كل اتصال؛ قد يتغير العنوان.</string>
+    <string name="et_ip_invalid_format">أدخل عنوان IPv4 صالحًا، مثل 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">استخدم عنوان مضيف داخل %1$s، وليس عنوان الشبكة أو البث.</string>
+    <string name="et_ip_conflict">تعارض IP: يستخدم %2$s العنوان %1$s أيضًا. قد تصل الحركة إلى الجهاز الخطأ.</string>
+    <string name="et_ip_change_free">التبديل إلى IP حر</string>
+    <string name="et_ip_none_free">لا يوجد IP حر في هذه الشبكة الفرعية.</string>
+    <string name="et_ip_current_fixed">IP ثابت: %1$s</string>
+    <string name="et_ip_current_auto">تعيين IP: تلقائي (DHCP)</string>
+    <string name="et_ip_unassigned">IP ثابت: يُعيَّن عند أول اتصال</string>
 </resources>

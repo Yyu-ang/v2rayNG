@@ -37,4 +37,17 @@
     <string name="et_per_app">تنظیمات پروکسی هر برنامه روی دسترسی به EasyTier اثری نداره.</string>
     <string name="et_switch_proxy">VPN پروکسی</string>
     <string name="et_switch_network">شبکه خصوصی</string>
+    <string name="et_fixed_ip">IP ثابت</string>
+    <string name="et_ip_mode_fixed">ثابت</string>
+    <string name="et_ip_mode_auto">خودکار (DHCP)</string>
+    <string name="et_ip_fixed_desc">ای دستگاه همیشه ز ای نشانی و ای شبکه استفاده کنه. سی تخصیص خودکار خالی بنهید.</string>
+    <string name="et_ip_auto_desc">و هر اتصال خودکار تخصیص پیدا کنه؛ نشانی شاید عوض بووه.</string>
+    <string name="et_ip_invalid_format">یه نشانی IPv4 معتبر وارد کنین، مثلاً 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">ز نشانی میزبان داخل %1$s استفاده کنین، نه نشانی شبکه یا پخش همگانی.</string>
+    <string name="et_ip_conflict">تداخل IP: ‏%1$s توسط %2$s هم استفاده بووه. ترافیک شاید به دستگاه اشتباه برسه.</string>
+    <string name="et_ip_change_free">تغییر به IP آزاد</string>
+    <string name="et_ip_none_free">و ای زیرشبکه IP آزادی نی.</string>
+    <string name="et_ip_current_fixed">IP ثابت: %1$s</string>
+    <string name="et_ip_current_auto">تخصیص IP: خودکار (DHCP)</string>
+    <string name="et_ip_unassigned">IP ثابت: و اولین اتصال تخصیص پیدا کنه</string>
 </resources>

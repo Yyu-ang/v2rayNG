@@ -32,6 +32,18 @@ public final class PacketRoute {
         return (ip & mask) == network && ip != network && ip != (network | ~mask);
     }
 
+    long hostCount() {
+        return (1L << (32 - prefix)) - 2;
+    }
+
+    int hostAt(long offset) {
+        return network + (int) offset;
+    }
+
+    long offset(int ip) {
+        return (ip & 0xffffffffL) - (network & 0xffffffffL);
+    }
+
     // All IPv4 fragments carry the destination, including those without a transport header.
     int destination(byte[] packet, int size) {
         if (size >= 20 && (packet[0] & 0xf0) == 0x40) {

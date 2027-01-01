@@ -37,4 +37,17 @@
     <string name="et_per_app">Per-app proxy settings do not affect EasyTier access.</string>
     <string name="et_switch_proxy">Proxy VPN</string>
     <string name="et_switch_network">Private network</string>
+    <string name="et_fixed_ip">Fixed IP</string>
+    <string name="et_ip_mode_fixed">Fixed</string>
+    <string name="et_ip_mode_auto">Automatic (DHCP)</string>
+    <string name="et_ip_fixed_desc">This device keeps this address on this network. Leave blank to assign one automatically.</string>
+    <string name="et_ip_auto_desc">Assigned automatically each time; the address may change.</string>
+    <string name="et_ip_invalid_format">Enter a valid IPv4 address, for example 10.99.0.123.</string>
+    <string name="et_ip_out_of_subnet">Use a host address inside %1$s, not the network or broadcast address.</string>
+    <string name="et_ip_conflict">IP conflict: %1$s is also used by %2$s. Traffic to this address may reach the wrong device.</string>
+    <string name="et_ip_change_free">Switch to a free IP</string>
+    <string name="et_ip_none_free">No free IP address is available in this subnet.</string>
+    <string name="et_ip_current_fixed">Fixed IP: %1$s</string>
+    <string name="et_ip_current_auto">IP assignment: automatic (DHCP)</string>
+    <string name="et_ip_unassigned">Fixed IP: assigned on first connect</string>
 </resources>

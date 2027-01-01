@@ -33,7 +33,11 @@ class EasyTierService : Service() {
             fun report(status: EasyTierStatus) {
                 reply.send(Message.obtain(null, 0, status.address, 0).apply {
                     data.putString("status", EasyTierStatus.gson.toJson(status))
-                    data.putString("event", status.failure ?: "DHCP ${status.ip ?: "—"} · UDP NAT ${status.nat} · P2P ${status.directCount}/${status.devices.size}")
+                    data.putString("event", status.failure ?: if (status.conflict != null) {
+                        "IP conflict ${status.ip} (${status.conflict})"
+                    } else {
+                        "IP ${status.ip ?: "—"} · UDP NAT ${status.nat} · P2P ${status.directCount}/${status.devices.size}"
+                    })
                 })
             }
             fun failed(cause: Throwable) {
@@ -43,9 +47,13 @@ class EasyTierService : Service() {
             }
             try {
                 instanceLock.withLock {
-                    val profiles = EasyTierProfiles.load(this@EasyTierService)
-                    val config = profiles.active?.takeIf { profiles.enabled } ?: return@withLock
-                    id = config.id
+                    val loaded = EasyTierProfiles.load(this@EasyTierService)
+                    val pending = loaded.active?.takeIf { loaded.enabled } ?: return@withLock
+                    id = pending.id
+                    phase = "fixed IP"
+                    val profiles = loaded.withActiveAssigned(EasyTierProfiles.lastIp(id))
+                    if (profiles != loaded) check(profiles.save(this@EasyTierService))
+                    val config = profiles.active ?: return@withLock
                     phase = "JNI.start"
                     check(EasyTierJNI.runNetworkInstance(config.toml()) == 0)
                     try {
@@ -61,6 +69,7 @@ class EasyTierService : Service() {
                                 logEasyTierFailure("$id $phase", error)
                                 EasyTierStatus(id, current, failure = "$phase: ${error.javaClass.simpleName}")
                             }
+                            status.ip?.let { EasyTierProfiles.saveLastIp(id, it) }
                             val addr = status.address
                             if (addr != current) {
                                 // EasyTier drains its mobile NIC on every DHCP address change.
